@@ -1,0 +1,1554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corner Store Manager — POS, Stock & AI Helper</title>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand">
+      <div class="logo">🏪</div>
+      <div>
+        <div id="storeNameEl" class="store-name">Corner Store</div>
+        <div class="store-sub">POS • Storage &amp; Shelf • AI helper</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div id="clockEl" class="clock">—</div>
+      <button id="settingsBtn" class="btn ghost" type="button">⚙ Settings</button>
+      <button id="themeBtn" class="btn ghost" type="button" title="Dark / light mode">🌙</button>
+    </div>
+  </header>
+
+  <nav id="tabs">
+    <button class="tab active" data-tab="dashboard" type="button">📊 Dashboard</button>
+    <button class="tab" data-tab="pos" type="button">🧾 POS</button>
+    <button class="tab" data-tab="stock" type="button">📦 Stock: shelf + storage</button>
+    <button class="tab" data-tab="buynext" type="button">🛒 Buy Next</button>
+    <button class="tab" data-tab="history" type="button">📜 Sales &amp; Buying</button>
+    <button class="tab" data-tab="advisor" type="button">🤖 AI Advisor</button>
+  </nav>
+
+  <!-- DASHBOARD -->
+  <section id="tab-dashboard" class="panel">
+    <div id="sampleBanner" class="card" hidden>
+      <h3>🧪 You are viewing sample demo data</h3>
+      <p class="muted">The 30 days of sales history were generated so you can try every feature. Your real numbers should not mix with them.</p>
+      <div class="row"><button id="startEmptyBtn" class="btn" type="button">Start empty — clear samples</button><button id="keepSamplesBtn" class="btn ghost" type="button">Keep samples for now</button></div>
+    </div>
+    <div id="kpiRow" class="kpis"></div>
+    <div class="grid2">
+      <div class="card">
+        <h3>🏆 Top sellers — last 30 days</h3>
+        <div id="topSellers"></div>
+      </div>
+      <div class="card">
+        <h3>💰 Money snapshot</h3>
+        <div id="moneySnap"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>📂 Revenue mix by category — last 30 days</h3>
+      <div class="donut-wrap"><div id="catDonut" class="donut"></div><div id="catLegend" class="legend"></div></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Revenue — last 14 days</h3>
+        <div id="salesChart" class="bars"></div>
+      </div>
+      <div class="card">
+        <h3>Needs attention <span id="alertCount" class="pill"></span></h3>
+        <div id="dashAlerts"></div>
+        <button class="btn secondary" data-goto="advisor" type="button">Open AI Advisor →</button>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Stock by place</h3>
+        <div id="placeBars"></div>
+      </div>
+      <div class="card">
+        <h3>Quick actions</h3>
+        <div class="qa">
+          <button class="btn" data-goto="pos" type="button">🧾 New sale</button>
+          <button class="btn" id="qaBuyBtn" type="button">🚚 Record purchase</button>
+          <button class="btn" id="qaTransferBtn" type="button">🔀 Storage ⇄ Shelf</button>
+          <button class="btn secondary" id="qaBriefBtn" type="button">🤖 AI daily briefing</button>
+          <button class="btn" data-goto="buynext" type="button">🛒 What to buy next</button>
+        </div>
+        <p class="muted">Shelf = what customers can buy from. Storage = back-room stock. POS only sells from shelf. Move units with Transfer, add new units with Purchase.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- POS -->
+  <section id="tab-pos" class="panel" hidden>
+    <div class="pos-layout">
+      <div class="pos-left">
+        <div class="pos-tools">
+          <input id="posSearch" type="search" placeholder="Search product or brand..." autocomplete="off">
+          <select id="posCat">
+            <option value="">All categories</option>
+            <option>Milk</option><option>Jam</option><option>Chips</option>
+            <option>Cocoa</option><option>Sugar</option><option>Egg</option><option>Candy</option>
+          </select>
+          <label class="chk"><input id="posHideZero" type="checkbox" checked> hide out-of-stock</label>
+          <span id="posToday" class="pill" title="Today's takings">—</span>
+          <button id="sndBtn" class="btn ghost small" type="button" title="Sale sounds">🔊</button>
+          <button id="reprintBtn" class="btn ghost small" type="button">🖨 Last receipt</button>
+        </div>
+        <div id="posGrid" class="pos-grid"></div>
+      </div>
+      <div class="pos-right">
+        <div class="card cart">
+          <h3>🧾 Current sale</h3>
+          <div id="cartLines"></div>
+          <div class="cart-row"><span>Subtotal</span><b id="cartSub">0.00</b></div>
+          <div class="cart-row"><span>Discounts</span><b id="cartDisc">−0.00</b></div>
+          <div class="cart-row total"><span>Total</span><b id="cartTotal">0.00</b></div>
+          <div class="cart-row">
+            <label>Payment
+              <select id="payMethod"><option>Cash</option><option>Card</option><option>Mobile</option></select>
+            </label>
+            <label>Cash received <input id="cashGiven" type="number" min="0" step="0.01" placeholder="0.00"></label>
+          </div>
+          <div id="changeEl" class="muted"></div>
+          <div class="cart-btns">
+            <button id="clearCartBtn" class="btn ghost" type="button">Clear</button>
+            <button id="chargeBtn" class="btn big" type="button">Charge • Print receipt</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STOCK -->
+  <section id="tab-stock" class="panel" hidden>
+    <div class="stock-tools">
+      <input id="stockSearch" type="search" placeholder="Search stock..." autocomplete="off">
+      <select id="stockCat">
+        <option value="">All categories</option>
+        <option>Milk</option><option>Jam</option><option>Chips</option>
+        <option>Cocoa</option><option>Sugar</option><option>Egg</option><option>Candy</option>
+      </select>
+      <select id="stockFilter">
+        <option value="">All items</option>
+        <option value="low">Low shelf</option>
+        <option value="out">Out of shelf</option>
+        <option value="exp">Expiring under 30 days</option>
+        <option value="over">Overstocked</option>
+        <option value="price">Price differs from market</option>
+      </select>
+      <span class="spacer"></span>
+      <button id="addProductBtn" class="btn" type="button">＋ New product</button>
+      <button id="buyBtn" class="btn" type="button">🚚 Record purchase</button>
+      <button id="transferBtn" class="btn secondary" type="button">🔀 Transfer</button>
+      <button id="wasteBtn" class="btn ghost" type="button">🗑 Spoilage / adjust</button>
+      <button id="csvStockBtn" class="btn ghost" type="button">⬇ Stock CSV</button>
+      <button id="importBtn" class="btn ghost" type="button">⬆ Restore backup</button>
+      <input id="importFile" type="file" accept="application/json,.json" hidden>
+    </div>
+    <div class="table-wrap">
+      <table id="stockTable">
+        <thead><tr>
+          <th>Product</th><th>Shelf</th><th>Storage</th><th>Cost</th><th>Price</th>
+          <th>Market</th><th>Disc%</th><th>Expiry</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="stockBody"></tbody>
+      </table>
+    </div>
+    <p class="muted">Tap a price, market, shelf or storage number to edit it inline. Discount is applied automatically in POS. Expiry is the earliest batch date for that product.</p>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="tab-history" class="panel" hidden>
+    <div class="grid2">
+      <div class="card">
+        <h3>Sales log <span id="salesCount" class="pill"></span></h3>
+        <div class="row"><input id="histSearch" type="search" placeholder="Search sales..." autocomplete="off">
+        <input id="hFrom" type="date" title="From"><input id="hTo" type="date" title="To">
+        <button id="csvSalesBtn" class="btn ghost" type="button">⬇ CSV</button>
+        <button id="exportBtn" class="btn ghost" type="button">⬇ Export JSON</button></div>
+        <div id="salesList" class="log"></div>
+      </div>
+      <div class="card">
+        <h3>Buying log — purchases from suppliers <span id="buyCount" class="pill"></span></h3>
+        <div id="buyList" class="log"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADVISOR -->
+  <section id="tab-advisor" class="panel" hidden>
+    <div class="card advisor-top">
+      <div>
+        <h3>🤖 Store AI helper — watches buying + selling, predicts what to do</h3>
+        <p class="muted" id="advisorStamp">Rule engine runs on your real sales, stock, expiry and market prices. Use AI briefing for a plain-language plan.</p>
+      </div>
+      <div class="row">
+        <button id="rerunBtn" class="btn secondary" type="button">↻ Re-run analysis</button>
+        <button id="briefBtn" class="btn" type="button">✨ AI daily briefing</button>
+          <button id="copyBriefBtn" class="btn ghost" type="button">⧉ Copy</button>
+      </div>
+    </div>
+    <div id="briefBox" class="card" hidden>
+      <h3>✨ AI briefing</h3>
+      <div id="briefText" class="brief"></div>
+    </div>
+    <div class="grid2">
+      <div>
+        <h3>Priority actions <span id="insCount" class="pill"></span></h3>
+        <div id="insights"></div>
+      </div>
+      <div>
+        <div class="card">
+          <h3>💬 Ask the helper</h3>
+          <div id="chatLog" class="chat"></div>
+          <div class="qchips">
+            <button type="button" data-q="What should I discount today and by how much?">Discounts?</button>
+            <button type="button" data-q="What should I buy in quantity this week and how many units?">Bulk buys?</button>
+            <button type="button" data-q="What expires soon and what should I do about it?">Expiry?</button>
+            <button type="button" data-q="What should I buy next, and what should I wait on or never buy?">Buy next?</button>
+            <button type="button" data-q="Which prices should I raise or lower vs market price?">Prices vs market?</button>
+          </div>
+          <div class="row">
+            <input id="chatInput" type="text" placeholder="Ask: e.g. which chips should I reorder..." autocomplete="off">
+            <button id="chatSend" class="btn" type="button">Ask</button>
+          </div>
+          <p class="muted tiny">AI answers use your live stock, sales, expiry and market prices. Rule-based answer is shown instantly if AI is unavailable.</p>
+        </div>
+        <div class="card">
+          <h3>⏳ Expiry watch</h3>
+          <div id="expiryTable"></div>
+        </div>
+        <div class="card">
+          <h3>💲 Price vs market</h3>
+          <div id="priceTable"></div>
+        </div>
+        <div class="card">
+          <h3>📦 Suggested restock (covers ~21 days)</h3>
+          <div id="restockTable"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUY NEXT -->
+  <section id="tab-buynext" class="panel" hidden>
+    <div class="card advisor-top">
+      <div>
+        <h3>🛒 What to buy next — balance first, risk earned</h3>
+        <p class="muted">Funded only by this month's real pure profit. Essentials first, risk % adapts to till strength, pocket calculated — and a survival check proving the shop reopens even if every risky dollar is lost.</p>
+        <p class="muted tiny">Honest note: every number here is computed locally in this page from your own sales, stock, expiry and the market prices you type in — there is no live market feed and no external connection. The AI chat (if online) only narrates these same local numbers in your voice.</p>
+      </div>
+      <div class="row">
+        <button id="planBtn" class="btn" type="button">🧠 My buying plan (as me)</button>
+      </div>
+    </div>
+    <div id="tillRow" class="kpis"></div>
+    <div id="surviveBox" class="card"></div>
+    <div id="planOut" class="card" hidden><h3>🧠 My plan — in my own words</h3><div id="planText" class="brief"></div></div>
+    <div class="grid2">
+      <div>
+        <h3>✅ Buy now <span id="buyCount" class="pill"></span></h3>
+        <div id="buyNow"></div>
+        <h3>🎲 Small risks — capped <span id="riskCount" class="pill"></span></h3>
+        <div id="riskList"></div>
+      </div>
+      <div>
+        <h3>⏳ Wait — with dates</h3>
+        <div id="waitList"></div>
+        <h3>🚫 Don't buy</h3>
+        <div id="dontBuy"></div>
+        <h3>🏷️ Sell now / hold full price</h3>
+        <div id="sellGuide"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">Data is stored on this device. Use Export JSON in Sales &amp; Buying to back up. Prices and market prices are editable in Stock.</footer>
+</div>
+
+<!-- Modals -->
+<canvas id="confetti"></canvas>
+<div id="modalBack" hidden><div id="modalBox" class="card"></div></div>
+<div id="receiptArea" hidden></div>
+<div id="toast" hidden></div>
+
+<style>
+  * { box-sizing: border-box; }
+  #app { max-width: 1180px; margin: 0 auto; padding: 12px 14px 40px; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; color: #17202a; text-align: left; }
+  body { background: #eef1f5; }
+  #topbar { display: flex; justify-content: space-between; align-items: center; background: #12233f; color: #fff; border-radius: 14px; padding: 12px 16px; margin-bottom: 10px; }
+  .brand { display: flex; gap: 12px; align-items: center; }
+  .logo { font-size: 34px; background: #fff; border-radius: 12px; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; }
+  .store-name { font-size: 20px; font-weight: 800; }
+  .store-sub { font-size: 12px; opacity: .75; }
+  .top-actions { display: flex; gap: 10px; align-items: center; }
+  .clock { font-size: 13px; opacity: .9; background: rgba(255,255,255,.12); padding: 6px 10px; border-radius: 20px; }
+  #tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 14px; }
+  .tab { border: 0; background: #fff; padding: 10px 14px; border-radius: 999px; cursor: pointer; font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .tab.active { background: #12233f; color: #fff; }
+  .panel { animation: fade .15s ease-in; }
+  @keyframes fade { from { opacity: .4; } }
+  .card { background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 12px; }
+  .card h3 { margin: 0 0 10px; font-size: 16px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 10px; margin-bottom: 12px; }
+  .kpi { background: #fff; border-radius: 14px; padding: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .kpi .v { font-size: 22px; font-weight: 800; }
+  .kpi .l { font-size: 12px; color: #5b6b7f; }
+  .kpi.warn .v { color: #c0392b; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 860px) { .grid2, .pos-layout { grid-template-columns: 1fr !important; } .pos-layout { display: grid; } #topbar { flex-direction: column; gap: 8px; } }
+  .bars { display: flex; align-items: flex-end; gap: 4px; height: 120px; }
+  .bars .bar { flex: 1; background: #2e86de; border-radius: 4px 4px 0 0; min-height: 3px; position: relative; }
+  .bars .bar span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%) rotate(-40deg); font-size: 9px; white-space: nowrap; display: none; }
+  .pill { background: #eef2ff; color: #2c3e90; border-radius: 999px; font-size: 12px; padding: 2px 8px; }
+  .btn { background: #1a9e54; color: #fff; border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 700; cursor: pointer; }
+  .btn.secondary { background: #2e86de; }
+  .btn.ghost { background: #e8edf3; color: #223; }
+  .btn.big { font-size: 16px; padding: 12px; width: 100%; margin-top: 8px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.small { padding: 4px 8px; font-size: 12px; border-radius: 7px; }
+  .muted { color: #66788d; font-size: 13px; }
+  .tiny { font-size: 11px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  input[type=text], input[type=search], input[type=number], input[type=date], select { padding: 9px 10px; border: 1px solid #cfd8e3; border-radius: 10px; font-size: 14px; }
+  input[type=search] { flex: 1; min-width: 160px; }
+  /* POS */
+  .pos-layout { display: grid; grid-template-columns: 1fr 330px; gap: 12px; align-items: start; }
+  .pos-tools { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+  .chk { font-size: 13px; color: #445; display: flex; gap: 6px; align-items: center; }
+  .pos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px,1fr)); gap: 10px; }
+  .p-card { background: #fff; border-radius: 12px; padding: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.08); cursor: pointer; border: 2px solid transparent; position: relative; }
+  .p-card:hover { border-color: #1a9e54; }
+  .p-card.soldout { opacity: .55; cursor: default; }
+  .p-card .cat { font-size: 11px; color: #fff; background: #5b6b7f; display: inline-block; padding: 1px 7px; border-radius: 999px; margin-bottom: 4px; }
+  .p-card .nm { font-weight: 750; font-size: 13px; min-height: 34px; }
+  .p-card .pr { font-weight: 800; font-size: 16px; margin-top: 4px; }
+  .p-card .old { text-decoration: line-through; color: #999; font-weight: 400; font-size: 12px; margin-left: 6px; }
+  .p-card .stk { font-size: 12px; color: #445; margin-top: 2px; }
+  .p-card .stk.low { color: #c0392b; font-weight: 800; }
+  .p-card .disc { position: absolute; top: 8px; right: 8px; background: #e74c3c; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 999px; }
+  .cart-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 14px; }
+  .cart-row.total { font-size: 18px; border-top: 1px dashed #ccc; margin-top: 6px; padding-top: 8px; }
+  .cline { display: grid; grid-template-columns: 1fr auto; gap: 4px; padding: 7px 0; border-bottom: 1px solid #eef; font-size: 13px; }
+  .cline .qty { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+  .qty button { width: 26px; height: 26px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; font-weight: 800; }
+  .cart-btns { display: flex; gap: 8px; }
+  .cart-btns .big { flex: 1; }
+  /* tables */
+  .stock-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
+  .spacer { flex: 1; }
+  .table-wrap { overflow-x: auto; background: #fff; border-radius: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 860px; }
+  th, td { padding: 8px 9px; border-bottom: 1px solid #eef1f5; text-align: left; vertical-align: middle; }
+  th { background: #f4f6fa; font-size: 12px; color: #445; position: sticky; top: 0; }
+  .num { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .editnum { border: 1px dashed #9db4d0; border-radius: 6px; padding: 2px 5px; cursor: text; min-width: 44px; display: inline-block; }
+  .badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; font-weight: 800; display: inline-block; }
+  .b-red { background: #fdecea; color: #b03024; } .b-orange { background: #fef3e2; color: #a35b00; }
+  .b-green { background: #e6f6ec; color: #157a3d; } .b-blue { background: #e8f0fe; color: #2456a6; } .b-grey { background: #eef1f5; color: #556; }
+  .shelfbar, .storebar { height: 6px; background: #e8edf3; border-radius: 99px; margin-top: 3px; overflow: hidden; }
+  .shelfbar i, .storebar i { display: block; height: 100%; background: #1a9e54; }
+  .storebar i { background: #2e86de; }
+  .mini-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+  .log { max-height: 520px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+  .sale, .buy { border: 1px solid #e6ebf1; border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+  .sale .hd, .buy .hd { display: flex; justify-content: space-between; font-weight: 800; }
+  /* advisor */
+  .advisor-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .ins { border-left: 6px solid #ccc; background: #fff; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .ins.critical { border-color: #e74c3c; } .ins.warning { border-color: #f39c12; } .ins.info { border-color: #2e86de; } .ins.good { border-color: #1a9e54; }
+  .ins .tag { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #eef1f5; margin-right: 6px; }
+  .ins h4 { margin: 6px 0 4px; font-size: 14px; }
+  .ins p { margin: 0 0 8px; font-size: 13px; color: #33414f; }
+  .brief { white-space: pre-wrap; font-size: 14px; line-height: 1.55; }
+  .chat { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow: auto; margin-bottom: 8px; }
+  .msg { padding: 8px 10px; border-radius: 12px; font-size: 13px; line-height: 1.45; max-width: 100%; }
+  .msg.u { background: #12233f; color: #fff; align-self: flex-end; }
+  .msg.a { background: #f1f5fa; align-self: flex-start; white-space: pre-wrap; }
+  .msg .spin { display: inline-block; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .qchips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .qchips button { border: 1px solid #c9d5e4; background: #fff; border-radius: 999px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+  .kv-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .kv-table td, .kv-table th { padding: 5px 6px; border-bottom: 1px solid #eef; min-width: 0; }
+  .kv-table table { min-width: 0; }
+  #modalBack { position: fixed; inset: 0; background: rgba(10,20,35,.55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 14px; }
+  #modalBox { max-width: 560px; width: 100%; max-height: 90vh; overflow: auto; }
+  #modalBox label { display: block; font-size: 13px; margin: 8px 0 2px; font-weight: 700; }
+  #modalBox input, #modalBox select { width: 100%; }
+  .mrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mbtns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #12233f; color: #fff; padding: 10px 16px; border-radius: 999px; z-index: 99; font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+  .foot { text-align: center; color: #8a99ad; font-size: 12px; margin-top: 16px; }
+  @media print {
+    body > *:not(#receiptArea) { display: none !important; }
+    #receiptArea { display: block !important; font-family: monospace; padding: 10px; }
+  }
+</style>
+
+<style>
+  :root {
+    --ink: #0f1f38; --ink2: #33475f; --mut: #64748f;
+    --brand: #10b981; --brand2: #0d9488; --blue: #3b82f6; --blue2: #6366f1;
+    --danger: #ef4444; --warn: #f59e0b;
+    --card: #ffffff; --line: #e6ebf2;
+    --sh-sm: 0 1px 2px rgba(15,31,56,.06), 0 4px 14px -6px rgba(15,31,56,.12);
+    --sh-lg: 0 2px 4px rgba(15,31,56,.06), 0 16px 40px -16px rgba(15,31,56,.25);
+    --r: 18px;
+  }
+  #app { font-family: "Inter", "SF Pro Display", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  body { background: radial-gradient(1200px 500px at 10% -5%, #d9f7e8 0%, transparent 60%), radial-gradient(1000px 500px at 95% 0%, #dbe7ff 0%, transparent 55%), #eef1f6; }
+  ::selection { background: #a7f3d0; }
+  /* header */
+  #topbar { background: linear-gradient(135deg, #0c2242 0%, #14305c 55%, #134e4a 100%); border: 1px solid rgba(255,255,255,.14); box-shadow: var(--sh-lg); position: sticky; top: 8px; z-index: 30; backdrop-filter: blur(8px); overflow: hidden; }
+  #topbar::after { content: ""; position: absolute; inset: 0; background: radial-gradient(600px 120px at 85% 0%, rgba(16,185,129,.35), transparent 70%); pointer-events: none; }
+  .logo { box-shadow: 0 6px 16px -6px rgba(0,0,0,.5); animation: float 5s ease-in-out infinite; }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  .store-name { letter-spacing: .2px; }
+  .clock { font-variant-numeric: tabular-nums; }
+  #settingsBtn { transition: transform .18s ease, box-shadow .18s ease; }
+  #settingsBtn:hover { transform: translateY(-1px); box-shadow: var(--sh-sm); }
+  /* tabs */
+  #tabs { position: sticky; top: 86px; z-index: 25; padding: 6px; background: rgba(255,255,255,.75); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--sh-sm); width: max-content; max-width: 100%; overflow-x: auto; }
+  .tab { transition: transform .18s ease, background .25s ease, color .25s ease, box-shadow .25s ease; }
+  .tab:hover { transform: translateY(-1px); }
+  .tab.active { background: linear-gradient(135deg, #0f2a52, #134e4a); box-shadow: 0 8px 18px -8px rgba(13,148,136,.7); }
+  /* panels + cards */
+  .panel { animation: panelIn .35s cubic-bezier(.2,.7,.3,1) both; }
+  @keyframes panelIn { from { opacity: 0; transform: translateY(10px); } }
+  .card, .kpi { border: 1px solid var(--line); box-shadow: var(--sh-sm); transition: transform .2s ease, box-shadow .2s ease; }
+  .card:hover { box-shadow: var(--sh-lg); }
+  .card h3 { letter-spacing: .1px; }
+  #kpiRow .kpi { animation: rise .5s cubic-bezier(.2,.7,.3,1) both; position: relative; overflow: hidden; }
+  #kpiRow .kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, var(--brand), var(--blue)); opacity: .9; }
+  #kpiRow .kpi:nth-child(2)::before { background: linear-gradient(180deg, var(--blue), var(--blue2)); }
+  #kpiRow .kpi:nth-child(4)::before { background: linear-gradient(180deg, #a78bfa, var(--blue2)); }
+  #kpiRow .kpi.warn::before { background: linear-gradient(180deg, var(--danger), var(--warn)); }
+  #kpiRow .kpi:nth-child(1) { animation-delay: .02s; } #kpiRow .kpi:nth-child(2) { animation-delay: .08s; }
+  #kpiRow .kpi:nth-child(3) { animation-delay: .14s; } #kpiRow .kpi:nth-child(4) { animation-delay: .2s; }
+  #kpiRow .kpi:nth-child(5) { animation-delay: .26s; } #kpiRow .kpi:nth-child(6) { animation-delay: .32s; }
+  #kpiRow .kpi:nth-child(7) { animation-delay: .38s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+  .kpi .v { font-variant-numeric: tabular-nums; }
+  /* buttons */
+  .btn { background: linear-gradient(135deg, #10b981, #0d9488); box-shadow: 0 8px 18px -8px rgba(16,185,129,.7); transition: transform .15s ease, box-shadow .2s ease, filter .2s ease; position: relative; overflow: hidden; }
+  .btn::after { content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.45), transparent); transform: skewX(-20deg); transition: left .5s ease; }
+  .btn:hover { transform: translateY(-1px); filter: brightness(1.05); }
+  .btn:hover::after { left: 130%; }
+  .btn:active { transform: translateY(0) scale(.98); }
+  .btn.secondary { background: linear-gradient(135deg, #3b82f6, #6366f1); box-shadow: 0 8px 18px -8px rgba(59,130,246,.7); }
+  .btn.ghost { background: #eef2f7; box-shadow: none; }
+  .btn.ghost:hover { background: #e2e9f2; }
+  .btn.small { box-shadow: none; }
+  /* inputs */
+  input[type=text], input[type=search], input[type=number], input[type=date], select { transition: border-color .18s ease, box-shadow .18s ease; background: #fbfcfe; }
+  input:focus, select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(16,185,129,.18); }
+  /* POS cards */
+  .p-card { border-radius: 16px; animation: cardIn .45s cubic-bezier(.2,.7,.3,1) both; transition: transform .18s ease, box-shadow .2s ease, border-color .2s ease; }
+  #posGrid .p-card:nth-child(1) { animation-delay: .01s; } #posGrid .p-card:nth-child(2) { animation-delay: .03s; }
+  #posGrid .p-card:nth-child(3) { animation-delay: .05s; } #posGrid .p-card:nth-child(4) { animation-delay: .07s; }
+  #posGrid .p-card:nth-child(5) { animation-delay: .09s; } #posGrid .p-card:nth-child(6) { animation-delay: .11s; }
+  #posGrid .p-card:nth-child(7) { animation-delay: .13s; } #posGrid .p-card:nth-child(8) { animation-delay: .15s; }
+  #posGrid .p-card:nth-child(n+9) { animation-delay: .17s; }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(12px) scale(.97); } }
+  .p-card:hover { transform: translateY(-3px); box-shadow: var(--sh-lg); }
+  .p-card:active { transform: scale(.97); }
+  .p-card .cat { background: linear-gradient(135deg, #0f2a52, #0d9488); }
+  .p-card .disc { box-shadow: 0 4px 10px -3px rgba(239,68,68,.7); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+  .cline { animation: slideIn .25s ease both; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(10px); } }
+  .qty button { transition: background .15s ease, transform .1s ease; }
+  .qty button:hover { background: #e6f6ec; }
+  .qty button:active { transform: scale(.9); }
+  /* charts */
+  .bars .bar { background: linear-gradient(180deg, #34d399, #0d9488); transform-origin: bottom; animation: grow .7s cubic-bezier(.2,.7,.3,1) both; border-radius: 6px 6px 3px 3px; }
+  .bars .bar:nth-child(2n) { background: linear-gradient(180deg, #60a5fa, #6366f1); }
+  @keyframes grow { from { transform: scaleY(0); } }
+  .bars .bar:nth-child(1){animation-delay:.02s}.bars .bar:nth-child(2){animation-delay:.06s}.bars .bar:nth-child(3){animation-delay:.1s}.bars .bar:nth-child(4){animation-delay:.14s}.bars .bar:nth-child(5){animation-delay:.18s}.bars .bar:nth-child(6){animation-delay:.22s}.bars .bar:nth-child(7){animation-delay:.26s}.bars .bar:nth-child(8){animation-delay:.3s}.bars .bar:nth-child(9){animation-delay:.34s}.bars .bar:nth-child(10){animation-delay:.38s}.bars .bar:nth-child(11){animation-delay:.42s}.bars .bar:nth-child(12){animation-delay:.46s}.bars .bar:nth-child(13){animation-delay:.5s}.bars .bar:nth-child(14){animation-delay:.54s}
+  .shelfbar i, .storebar i { transition: width .6s cubic-bezier(.2,.7,.3,1); }
+  /* tables */
+  #stockTable tbody tr, .kv-table tr { transition: background .15s ease; }
+  #stockTable tbody tr:hover { background: #f2fbf6; }
+  .editnum { transition: background .15s ease, border-color .15s ease; }
+  .editnum:hover { background: #e6f6ec; border-color: var(--brand); }
+  .badge { transition: transform .15s ease; }
+  /* insights */
+  .ins { animation: slideIn .35s cubic-bezier(.2,.7,.3,1) both; border-radius: 14px; transition: transform .18s ease, box-shadow .2s ease; }
+  .ins:hover { transform: translateX(3px); box-shadow: var(--sh-lg); }
+  #insights .ins:nth-child(2){animation-delay:.05s}#insights .ins:nth-child(3){animation-delay:.1s}#insights .ins:nth-child(4){animation-delay:.15s}#insights .ins:nth-child(n+5){animation-delay:.2s}
+  /* chat */
+  .msg { animation: slideIn .25s ease both; box-shadow: var(--sh-sm); }
+  .qchips button { transition: all .15s ease; }
+  .qchips button:hover { background: #0f2a52; color: #fff; border-color: #0f2a52; transform: translateY(-1px); }
+  /* logs */
+  .sale, .buy { animation: slideIn .3s ease both; transition: box-shadow .2s ease, transform .18s ease; }
+  .sale:hover, .buy:hover { box-shadow: var(--sh-sm); transform: translateY(-1px); }
+  /* modal + toast */
+  #modalBack { animation: fadeIn .2s ease both; }
+  @keyframes fadeIn { from { opacity: 0; } }
+  #modalBox { animation: pop .3s cubic-bezier(.2,.9,.3,1.2) both; border-radius: 20px; }
+  @keyframes pop { from { opacity: 0; transform: scale(.92) translateY(12px); } }
+  #toast { animation: toastUp .3s cubic-bezier(.2,.9,.3,1.2) both; box-shadow: var(--sh-lg); }
+  @keyframes toastUp { from { opacity: 0; transform: translate(-50%, 16px); } }
+  /* scrollbars */
+  .log::-webkit-scrollbar, .chat::-webkit-scrollbar { width: 8px; }
+  .log::-webkit-scrollbar-thumb, .chat::-webkit-scrollbar-thumb { background: #c3cfdd; border-radius: 99px; }
+  /* ===== enhancements: dashboard widgets, dark mode, confetti ===== */
+  .hrow { display: grid; grid-template-columns: 1fr 120px 34px; gap: 8px; align-items: center; font-size: 13px; margin: 8px 0; }
+  .htrack { height: 8px; background: #e8edf3; border-radius: 99px; overflow: hidden; }
+  .htrack i { display: block; height: 100%; background: linear-gradient(90deg, #10b981, #3b82f6); border-radius: 99px; transform-origin: left; animation: growX .8s cubic-bezier(.2,.7,.3,1) both; }
+  @keyframes growX { from { transform: scaleX(0); } }
+  .donut-wrap { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .donut { width: 150px; height: 150px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: var(--sh-sm); animation: pop .5s cubic-bezier(.2,.9,.3,1.2) both; flex: none; }
+  .donut span { background: #fff; border-radius: 50%; width: 94px; height: 94px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .legend { font-size: 13px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  .mline { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+  .mline:last-child { border-bottom: 0; }
+  .mline b { font-variant-numeric: tabular-nums; }
+  #confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 99; }
+  #posToday { font-variant-numeric: tabular-nums; font-weight: 700; }
+  input[type=date] { max-width: 150px; }
+  #themeBtn { font-size: 16px; padding: 9px 12px; }
+  /* dark mode */
+  html[data-theme="dark"] body { background: radial-gradient(1200px 500px at 10% -5%, #0e2a22 0%, transparent 60%), radial-gradient(1000px 500px at 95% 0%, #16294d 0%, transparent 55%), #0a1120; }
+  html[data-theme="dark"] #app { color: #e5edf7; }
+  html[data-theme="dark"] .card, html[data-theme="dark"] .kpi, html[data-theme="dark"] .p-card,
+  html[data-theme="dark"] #tabs, html[data-theme="dark"] .table-wrap { background: #111f38; border-color: #24344f; color: #e5edf7; }
+  html[data-theme="dark"] .tab { background: #1b2c49; color: #dbe6f5; }
+  html[data-theme="dark"] table th { background: #0c1830; color: #9fb2cc; }
+  html[data-theme="dark"] th, html[data-theme="dark"] td { border-bottom-color: #22314b; }
+  html[data-theme="dark"] #stockTable tbody tr:hover { background: #16263f; }
+  html[data-theme="dark"] input, html[data-theme="dark"] select { background: #0c1830; border-color: #2b3f5f; color: #e5edf7; color-scheme: dark; }
+  html[data-theme="dark"] .muted, html[data-theme="dark"] .foot { color: #8fa3bd; }
+  html[data-theme="dark"] .btn.ghost { background: #1b2c49; color: #e5edf7; }
+  html[data-theme="dark"] .sale, html[data-theme="dark"] .buy { border-color: #24344f; }
+  html[data-theme="dark"] .msg.a { background: #16263f; }
+  html[data-theme="dark"] .cline { border-bottom-color: #22314b; }
+  html[data-theme="dark"] .qchips button { background: transparent; border-color: #2b3f5f; color: #cfe0f5; }
+  html[data-theme="dark"] .editnum:hover { background: #1b2c49; }
+  html[data-theme="dark"] .htrack, html[data-theme="dark"] .shelfbar, html[data-theme="dark"] .storebar { background: #0c1830; }
+  html[data-theme="dark"] .donut span { background: #111f38; }
+  html[data-theme="dark"] .mline { border-bottom-color: #22314b; }
+  html[data-theme="dark"] .p-card .nm, html[data-theme="dark"] .ins h4 { color: #eef4fb; }
+  html[data-theme="dark"] .ins p { color: #b9c8dd; }
+  html[data-theme="dark"] .p-card .stk { color: #9fb2cc; }
+  html[data-theme="dark"] .qty button { background: #1b2c49; border-color: #2b3f5f; color: #e5edf7; }
+  /* ===== buy-next: treasury, buckets, survival ===== */
+  .till-sub { font-size: 11px; color: var(--mut); font-weight: 400; display: block; margin-top: 2px; }
+  .bucket { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; margin-right: 6px; }
+  .b-safe { background: #e6f6ec; color: #157a3d; } .b-risk { background: #fef3e2; color: #a35b00; }
+  .b-wait { background: #e8f0fe; color: #2456a6; } .b-hold { background: #eef1f5; color: #556; }
+  .b-no { background: #fdecea; color: #b03024; }
+  html[data-theme="dark"] .b-safe { background: #0e2a1c; color: #4ade80; }
+  html[data-theme="dark"] .b-risk { background: #2f220e; color: #fbbf24; }
+  html[data-theme="dark"] .b-wait { background: #16294d; color: #93c5fd; }
+  html[data-theme="dark"] .b-hold { background: #1b2c49; color: #c3cfdd; }
+  html[data-theme="dark"] .b-no { background: #331417; color: #f87171; }
+  .bn-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .surv-ok { border-left: 6px solid #10b981; } .surv-bad { border-left: 6px solid #ef4444; }
+  .surv-math { font-variant-numeric: tabular-nums; font-size: 13px; background: #f4f6fa; border-radius: 10px; padding: 8px 10px; margin: 8px 0; line-height: 1.7; }
+  html[data-theme="dark"] .surv-math { background: #0c1830; }
+  /* ===== squared buttons, bars stay put ===== */
+  #topbar { position: static; border-radius: 16px; }
+  #tabs { position: static; width: 100%; border-radius: 16px; }
+  .tab { border-radius: 12px; }
+  .tab.active { border-radius: 12px; }
+  .qchips button { border-radius: 10px; }
+  .btn { border-radius: 12px; }
+  .btn.small { border-radius: 8px; }
+  #settingsBtn, #themeBtn { border-radius: 12px; }
+  /* ===== flat tactile buttons ===== */
+  .btn { background: #0f2a52; box-shadow: none; border: 1px solid #0f2a52; border-bottom: 3px solid #0a1c38; }
+  .btn::after { display: none; }
+  .btn:hover { filter: none; background: #16345f; transform: translateY(-1px); box-shadow: 0 6px 14px -6px rgba(15,42,82,.5); }
+  .btn:active { transform: translateY(1px); border-bottom-width: 1px; }
+  .btn.secondary { background: #0e9f6e; border-color: #0e9f6e; border-bottom-color: #0b7a55; box-shadow: none; }
+  .btn.secondary:hover { background: #0ca878; }
+  .btn.ghost { background: transparent; border: 1px solid #c4d0de; box-shadow: none; color: #22354d; }
+  .btn.ghost:hover { background: #eef3f8; border-color: #9db0c4; }
+  .btn.big { background: #0e9f6e; border-color: #0e9f6e; border-bottom: 3px solid #0b7a55; }
+  .btn.big:hover { background: #0ca878; }
+  .tab.active { background: #0f2a52; box-shadow: none; }
+  html[data-theme="dark"] .btn { background: #1d3a63; border-color: #1d3a63; border-bottom-color: #101f38; }
+  html[data-theme="dark"] .btn:hover { background: #25497a; }
+  html[data-theme="dark"] .btn.secondary, html[data-theme="dark"] .btn.big { background: #0e9f6e; border-color: #0e9f6e; border-bottom-color: #0b7a55; }
+  html[data-theme="dark"] .btn.secondary:hover, html[data-theme="dark"] .btn.big:hover { background: #0ca878; }
+  html[data-theme="dark"] .btn.ghost { background: transparent; border-color: #2b3f5f; color: #e5edf7; }
+  html[data-theme="dark"] .btn.ghost:hover { background: #1b2c49; }
+  html[data-theme="dark"] .tab.active { background: #1d3a63; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001s !important; transition-duration: .001s !important; }
+  }
+</style>
+
+<script>
+(function(){
+"use strict";
+var LS_KEY = "cornerStoreV1";
+var CATS = ["Milk","Jam","Chips","Cocoa","Sugar","Egg","Candy"];
+var state = { products: [], sales: [], purchases: [], settings: { storeName: "Corner Store", currency: "$", targetDays: 21, expiryWarn: 30 } };
+var cart = {};
+var insightsCache = [];
+var chatHistory = [];
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function uid(p){ return (p||"id") + "_" + Date.now().toString(36) + Math.floor(Math.random()*1e6).toString(36); }
+function todayISO(){ var d=new Date(); return d.toISOString().slice(0,10); }
+function isoPlus(days){ var d=new Date(); d.setDate(d.getDate()+days); return d.toISOString().slice(0,10); }
+function parseD(s){ var d=new Date(s+"T12:00:00"); return isNaN(d)?null:d; }
+function daysToExp(p){ if(!p.expiry) return 9999; var d=parseD(p.expiry); if(!d) return 9999; return Math.round((d - new Date(new Date().toISOString().slice(0,10)+"T12:00:00"))/86400000); }
+function money(n){ var c = state.settings.currency || "$"; n = Number(n)||0; return c + n.toFixed(2); }
+function toast(msg){ var t=$("toast"); t.textContent=msg; t.hidden=false; clearTimeout(t._h); t._h=setTimeout(function(){t.hidden=true;},2600); }
+function cur(){ return state.settings.currency || "$"; }
+
+/* ---------- seed ---------- */
+function seed(){
+  var P = [
+    ["milk1","Milk","Fresh Whole Milk 1L","DairyFresh","bottle",1.10,1.50,1.55,18,24,30,12,6,"DairyFresh Co."],
+    ["milk2","Milk","Fresh Whole Milk 1L","FarmPure","bottle",1.05,1.45,1.40,12,36,30,12,9,"FarmPure Ltd."],
+    ["jam1","Jam","Strawberry Jam 450g","SweetGarden","jar",2.10,3.20,3.15,10,20,15,8,180,"SweetGarden"],
+    ["jam2","Jam","Apricot Jam 450g","SweetGarden","jar",2.00,3.00,3.10,14,18,15,8,210,"SweetGarden"],
+    ["jam3","Jam","Mixed Berry Jam 380g","BerryBest","jar",2.40,3.60,3.80,6,12,12,6,25,"BerryBest"],
+    ["chips1","Chips","Classic Salted 90g","CrunchCo","bag",0.80,1.30,1.30,25,60,40,20,90,"CrunchCo"],
+    ["chips2","Chips","Paprika 90g","CrunchCo","bag",0.82,1.35,1.30,22,48,40,20,85,"CrunchCo"],
+    ["chips3","Chips","Cheese 90g","CrunchCo","bag",0.85,1.40,1.45,8,15,40,20,40,"CrunchCo"],
+    ["chips4","Chips","Vinegar 90g","CrunchCo","bag",0.80,1.30,1.25,30,70,40,20,95,"CrunchCo"],
+    ["chips5","Chips","BBQ 90g","CrunchCo","bag",0.85,1.40,1.50,20,40,40,20,80,"CrunchCo"],
+    ["chips6","Chips","Hot Chili 90g","CrunchCo","bag",0.85,1.50,1.35,5,8,40,20,70,"CrunchCo"],
+    ["chips7","Chips","Sour Cream 90g","CrunchCo","bag",0.82,1.20,1.30,24,50,40,20,12,"CrunchCo"],
+    ["cocoa1","Cocoa","Cocoa Powder 200g","CacaoGold","box",2.80,4.20,4.50,12,24,20,10,300,"CacaoGold"],
+    ["sugar1","Sugar","White Sugar 1kg","SugarKing","bag",1.00,1.40,1.60,20,40,30,15,365,"SugarKing"],
+    ["sugar2","Sugar","White Sugar 1kg","PureCane","bag",1.05,1.65,1.60,15,25,30,15,365,"PureCane"],
+    ["egg1","Egg","Farm Eggs 30pcs tray","FarmPure","tray",3.20,4.50,4.60,10,15,20,10,14,"FarmPure Ltd."],
+    ["candy1","Candy","Milk Chocolate Bar 100g","ChocoJoy","bar",0.90,1.50,1.55,30,60,50,25,120,"ChocoJoy"],
+    ["candy2","Candy","Gummy Bears 150g","ChocoJoy","bag",0.70,1.20,1.10,28,55,50,25,150,"ChocoJoy"],
+    ["candy3","Candy","Mint Candy 50pcs","FreshMint","box",1.10,1.80,1.90,4,6,30,15,200,"FreshMint"],
+    ["candy4","Candy","Lollipop Mix 20pcs","ChocoJoy","bag",1.30,2.20,2.20,18,30,30,12,180,"ChocoJoy"],
+    ["candy5","Candy","Caramel Toffees 250g","ChocoJoy","bag",1.00,1.60,1.60,22,10,30,15,20,"ChocoJoy"],
+    ["candy6","Candy","Dark Chocolate 85% 100g","ChocoJoy","bar",1.20,2.00,2.10,2,20,20,8,110,"ChocoJoy"]
+  ];
+  state.products = P.map(function(r){ return { id:r[0], cat:r[1], name:r[2], brand:r[3], unit:r[4], cost:r[5], price:r[6], market:r[7], shelf:r[8], storage:r[9], cap:r[10], reorder:r[11], expiry: isoPlus(r[12]), supplier:r[13], discount:0, barcode:"" }; });
+  // darker realistic tweaks
+  byId("chips6").discount = 0; byId("chips7").discount = 0;
+  state.sales = []; state.purchases = [];
+  // synthetic 30-day sales history so advisor has signal
+  var vel = { milk1:2.2, milk2:1.8, jam1:0.5, jam2:0.4, jam3:0.3, chips1:2.5, chips2:2.0, chips3:1.6, chips4:1.2, chips5:1.8, chips6:1.4, chips7:2.2, cocoa1:0.4, sugar1:1.1, sugar2:0.8, egg1:1.0, candy1:2.0, candy2:1.7, candy3:0.6, candy4:0.9, candy5:1.1, candy6:0.5 };
+  for(var d=30; d>=1; d--){
+    var day = new Date(); day.setDate(day.getDate()-d);
+    Object.keys(vel).forEach(function(pid){
+      var p = byId(pid); if(!p) return;
+      var lambda = vel[pid] * (0.6 + Math.random()*0.9);
+      var q = Math.random() < lambda % 1 ? Math.ceil(lambda) : Math.floor(lambda);
+      if(q<=0) return;
+      if(Math.random()<0.25) q = Math.max(1, q-1);
+      if(q<=0) return;
+      var ts = new Date(day); ts.setHours(9+Math.floor(Math.random()*11), Math.floor(Math.random()*60), 0, 0);
+      state.sales.push({ id: uid("s"), ts: ts.getTime(), items: [{ pid: pid, qty: q, price: p.price }], total: round2(q*p.price), profit: round2(q*(p.price-p.cost)), payment: Math.random()<0.6?"Cash":"Card", seeded: true });
+    });
+  }
+  state.sales.sort(function(a,b){return a.ts-b.ts;});
+  // a few purchases in log
+  [["milk1",48],["chips1",60],["sugar1",40],["candy1",50],["egg1",20]].forEach(function(x,i){
+    var p = byId(x[0]); var day = new Date(); day.setDate(day.getDate()-(24-i*5));
+    state.purchases.push({ id: uid("b"), ts: day.getTime(), pid: x[0], name: p.name, qty: x[1], unitCost: p.cost, total: round2(x[1]*p.cost), supplier: p.supplier, dest: "storage" });
+  });
+  if(!state.settings) state.settings = {};
+  state.settings.sampleData = true; // marks generated demo numbers so the user can clear them
+}
+function byId(id){ for(var i=0;i<state.products.length;i++) if(state.products[i].id===id) return state.products[i]; return null; }
+function round2(n){ return Math.round(n*100)/100; }
+
+/* ---------- persistence ---------- */
+function kvFolder(){ try { if(typeof root!=="undefined" && root.kv && root.kv.shop) return root.kv.shop; } catch(e){} return null; }
+async function save(){
+  var snap = JSON.stringify(state);
+  try { localStorage.setItem(LS_KEY, snap); } catch(e){}
+  var f = kvFolder();
+  if(f){ try { await f.set("data", state); } catch(e){} }
+}
+async function load(){
+  var f = kvFolder(); var got = null;
+  if(f){ try { got = await f.get("data"); } catch(e){} }
+  if(got && got.products && got.products.length){ state = got; return; }
+  try { var raw = localStorage.getItem(LS_KEY); if(raw){ var o = JSON.parse(raw); if(o && o.products && o.products.length){ state = o; return; } } } catch(e){}
+  seed(); await save();
+}
+
+/* ---------- analytics ---------- */
+function salesOf(pid, days){
+  var since = Date.now() - days*86400000; var q=0, rev=0;
+  for(var i=0;i<state.sales.length;i++){ var s=state.sales[i]; if(s.ts<since) continue;
+    for(var j=0;j<s.items.length;j++){ if(s.items[j].pid===pid){ q+=s.items[j].qty; rev+=s.items[j].qty*s.items[j].price; } } }
+  return { qty: q, rev: rev, avg: q/Math.max(1,days) };
+}
+function totalStock(p){ return (Number(p.shelf)||0)+(Number(p.storage)||0); }
+function effPrice(p){ return round2(p.price*(1-(Number(p.discount)||0)/100)); }
+
+function analyze(){
+  var out = []; var T = state.settings.targetDays || 21;
+  state.products.forEach(function(p){
+    var tot = totalStock(p), s30 = salesOf(p.id,30), s14 = salesOf(p.id,14), s7 = salesOf(p.id,7);
+    var avg = s30.avg; var daysCover = avg>0.001 ? tot/avg : 999;
+    var dExp = daysToExp(p);
+    var margin = p.price>0 ? (p.price-p.cost)/p.price : 0;
+    var mdiff = p.market>0 ? (p.price-p.market)/p.market : 0;
+    // expiry
+    var disc = Number(p.discount)||0;
+    if(tot>0 && dExp<=7 && disc<30) out.push({ level:"critical", area:"Expiry", pid:p.id, title:p.name+": expires in "+dExp+" day(s) — act now", detail:"You hold "+tot+" "+p.unit+"(s) expiring "+p.expiry+". Suggestion: "+(avg>=1?"flash 30–35% discount + move to till-end display, sell first.":"30–40% clearance + bundle (e.g. with "+(p.cat==="Milk"?"cocoa / candy":"milk / chips")+").")+" If unsold, plan waste removal before date.", action:{label:"Set 30% discount", run:"discount:"+p.id+":30"} });
+    else if(tot>0 && dExp<=14 && disc<15) out.push({ level:"warning", area:"Expiry", pid:p.id, title:p.name+": "+dExp+" days to expiry", detail:tot+" units on hand, selling ~"+avg.toFixed(1)+"/day. 15–20% discount should clear most before date.", action:{label:"Set 15% discount", run:"discount:"+p.id+":15"} });
+    else if(tot>0 && dExp<=state.settings.expiryWarn) out.push({ level:"info", area:"Expiry", pid:p.id, title:p.name+": "+dExp+" days to expiry", detail:"Not urgent yet ("+tot+" units, ~"+avg.toFixed(1)+"/day). Watch weekly; prepare 10% promo if velocity drops.", action:null });
+    // stockout / low
+    if(p.shelf<=0 && p.storage>0) out.push({ level:"warning", area:"Shelf", pid:p.id, title:p.name+": shelf empty, "+p.storage+" in storage", detail:"Lost sales right now. Transfer "+Math.min(p.storage, p.cap)+" to shelf immediately.", action:{label:"Refill shelf", run:"refill:"+p.id} });
+    else if(p.shelf<=0 && p.storage<=0) out.push({ level:"critical", area:"Stock", pid:p.id, title:p.name+": OUT OF STOCK everywhere", detail:"Selling ~"+avg.toFixed(1)+"/day. Order at least "+Math.max(1,Math.ceil(avg*T))+" "+p.unit+"s now.", action:{label:"Buy "+Math.max(1,Math.ceil(avg*T)), run:"buy:"+p.id+":"+Math.max(1,Math.ceil(avg*T))} });
+    else if(tot<=p.reorder || (avg>0.05 && daysCover<4)) out.push({ level: daysCover<2?"critical":"warning", area:"Purchase", pid:p.id, title:p.name+": low — ~"+daysCover.toFixed(1)+" days left", detail:"On hand "+tot+" ("+p.shelf+" shelf + "+p.storage+" storage), velocity "+avg.toFixed(1)+"/day. Suggested buy: "+Math.ceil(Math.max(avg*T - tot, avg*7))+" units to cover "+T+" days.", action:{label:"Buy "+Math.ceil(Math.max(avg*T-tot,avg*7)), run:"buy:"+p.id+":"+Math.ceil(Math.max(avg*T-tot,avg*7))} });
+    else if(avg>=1.2 && daysCover<10) out.push({ level:"info", area:"Purchase", pid:p.id, title:p.name+": fast mover — buy in quantity", detail:"Selling "+avg.toFixed(1)+"/day, only "+daysCover.toFixed(1)+" days cover. Bulk-buy "+Math.ceil(avg*T-tot)+" units: fewer deliveries, better supplier price.", action:{label:"Buy "+Math.ceil(avg*T-tot), run:"buy:"+p.id+":"+Math.ceil(avg*T-tot)} });
+    // overstock / slow
+    if(daysCover>60 && tot>0 && disc<12) out.push({ level:"warning", area:"Discount", pid:p.id, title:p.name+": overstocked ("+Math.round(daysCover)+" days cover)", detail:tot+" units but only "+avg.toFixed(1)+"/day. Tie-up cash. Suggest 10–15% discount + stop reordering until under 30 days cover.", action:{label:"Set 12% discount", run:"discount:"+p.id+":12"} });
+    else if(s14.qty===0 && tot>5 && disc<10) out.push({ level:"info", area:"Discount", pid:p.id, title:p.name+": no sales in 14 days", detail:tot+" units sitting. Try 10% promo + better shelf spot for one week, then review.", action:{label:"Set 10% discount", run:"discount:"+p.id+":10"} });
+    // price vs market
+    if(mdiff>0.05) out.push({ level:"warning", area:"Price", pid:p.id, title:p.name+": price HIGH vs market ("+money(p.price)+" vs "+money(p.market)+")", detail:"+"+Math.round(mdiff*100)+"% above market. Risk losing sales to competitors. Suggested: lower to "+money(p.market)+", keep margin "+Math.round((p.market-p.cost)/p.market*100)+"%.", action:{label:"Match market "+money(p.market), run:"price:"+p.id+":"+p.market} });
+    else if(mdiff<-0.05) out.push({ level:"info", area:"Price", pid:p.id, title:p.name+": price LOW vs market — raise it", detail:Math.round(-mdiff*100)+"% below market ("+money(p.price)+" vs "+money(p.market)+"). Extra profit: ~"+money((p.market-p.price)*Math.max(avg*30,4))+"/month. Suggested: raise to "+money(p.market)+".", action:{label:"Raise to "+money(p.market), run:"price:"+p.id+":"+p.market} });
+    // margin
+    if(margin<0.08 && tot>=0) out.push({ level:"warning", area:"Profit", pid:p.id, title:p.name+": margin only "+Math.round(margin*100)+"%", detail:"Cost "+money(p.cost)+" vs price "+money(p.price)+". After waste/discounts this may lose money. Raise price toward "+money(p.market)+" or renegotiate with "+p.supplier+".", action:null });
+  });
+  // cross-sell idea
+  var chips = state.products.filter(function(p){return p.cat==="Chips";});
+  var slowChips = chips.filter(function(p){return salesOf(p.id,14).qty<=6;});
+  if(slowChips.length>=2) out.push({ level:"info", area:"Discount", pid:null, title:"Bundle slow chips: "+slowChips.slice(0,3).map(function(p){return p.name;}).join(" + "), detail:"Chips sell well together. Make a 'pick any 3' bundle at 10% off to move slow flavours without a straight price cut.", action:null });
+  var rank = { critical:0, warning:1, info:2, good:3 };
+  out.sort(function(a,b){ return rank[a.level]-rank[b.level]; });
+  if(!out.length) out.push({ level:"good", area:"OK", pid:null, title:"Store looks healthy", detail:"No urgent expiry, stockout, overstock or price problems detected.", action:null });
+  insightsCache = out; return out;
+}
+function healthScore(list){
+  var s=100; list.forEach(function(i){ s -= i.level==="critical"?12 : i.level==="warning"?5 : 1; });
+  return Math.max(5, Math.min(100, s));
+}
+
+/* ---------- tabs ---------- */
+var tabs = document.querySelectorAll("#tabs .tab");
+tabs.forEach(function(t){ t.addEventListener("click", function(){ showTab(t.dataset.tab); }); });
+document.querySelectorAll("[data-goto]").forEach(function(b){ b.addEventListener("click", function(){ showTab(b.dataset.goto); }); });
+function showTab(name){
+  tabs.forEach(function(t){ t.classList.toggle("active", t.dataset.tab===name); });
+  ["dashboard","pos","stock","buynext","history","advisor"].forEach(function(n){ $("tab-"+n).hidden = (n!==name); });
+  if(name==="dashboard") renderDash();
+  if(name==="buynext") renderBuyNext();
+  if(name==="pos") renderPOS();
+  if(name==="stock") renderStock();
+  if(name==="history") renderHistory();
+  if(name==="advisor") renderAdvisor();
+}
+
+/* ---------- dashboard ---------- */
+function dayKey(ts){ return new Date(ts).toISOString().slice(0,10); }
+function renderDash(){
+  var sb=$("sampleBanner"); if(sb) sb.hidden = !(state.settings&&state.settings.sampleData);
+  var today = todayISO();
+  var rev=0, prof=0, tx=0;
+  state.sales.forEach(function(s){ if(dayKey(s.ts)===today){ rev+=s.total; prof+=s.profit; tx++; } });
+  var low = state.products.filter(function(p){ return totalStock(p)<=p.reorder; }).length;
+  var exp = state.products.filter(function(p){ return totalStock(p)>0 && daysToExp(p)<=14; }).length;
+  var shelfU = state.products.reduce(function(a,p){return a+(Number(p.shelf)||0);},0);
+  var storU = state.products.reduce(function(a,p){return a+(Number(p.storage)||0);},0);
+  var ins = analyze(); var hs = healthScore(ins);
+  $("kpiRow").innerHTML =
+    kpi(money(rev),"Revenue today",rev,money) + kpi(money(prof),"Profit today",prof,money) +
+    kpi(tx,"Sales today",tx,function(x){return String(Math.round(x));}) + kpi(hs+" / 100","Store health"+(hs<60?" ⚠":"")) +
+    kpi(shelfU+" / "+storU,"Units shelf / storage",null,null,(low>3)) +
+    kpi(low,"Low-stock SKUs",low,function(x){return String(Math.round(x));},low>0) + kpi(exp,"Expiring ≤14d",exp,function(x){return String(Math.round(x));},exp>0);
+  function kpi(v,l,n,f,w){ return '<div class="kpi'+(w?' warn':'')+'"><div class="v"'+(n!=null?' data-kpi="1"':'')+'>'+esc(v)+'</div><div class="l">'+esc(l)+'</div></div>'; }
+  (function(){
+    var vals=[{n:rev,f:money},{n:prof,f:money},{n:tx,f:function(x){return String(Math.round(x));}},{n:low,f:function(x){return String(Math.round(x));}},{n:exp,f:function(x){return String(Math.round(x));}}];
+    document.querySelectorAll('#kpiRow [data-kpi]').forEach(function(el,i){ if(vals[i]) countUp(el, vals[i].n, vals[i].f); });
+  })();
+  // chart last 14 days
+  var days=[]; for(var i=13;i>=0;i--){ var d=new Date(); d.setDate(d.getDate()-i); days.push(d.toISOString().slice(0,10)); }
+  var per = days.map(function(k){ var t=0; state.sales.forEach(function(s){ if(dayKey(s.ts)===k) t+=s.total; }); return t; });
+  var mx = Math.max.apply(null, per.concat([1]));
+  $("salesChart").innerHTML = per.map(function(v,i){ var h=Math.max(3, Math.round(v/mx*110)); return '<div class="bar" title="'+days[i]+': '+money(v)+'" style="height:'+h+'px"></div>'; }).join("");
+  $("alertCount").textContent = ins.length + " insights";
+  $("dashAlerts").innerHTML = ins.slice(0,5).map(function(x){ return '<div class="ins '+x.level+'"><span class="tag">'+esc(x.area)+' • '+esc(x.level)+'</span><h4>'+esc(x.title)+'</h4><p>'+esc(x.detail)+'</p></div>'; }).join("");
+  var cats={}; CATS.forEach(function(c){cats[c]={shelf:0,storage:0};});
+  state.products.forEach(function(p){ if(!cats[p.cat]) cats[p.cat]={shelf:0,storage:0}; cats[p.cat].shelf+=p.shelf; cats[p.cat].storage+=p.storage; });
+  $("placeBars").innerHTML = Object.keys(cats).map(function(c){
+    var t=cats[c].shelf+cats[c].storage||1;
+    return '<div style="margin-bottom:8px"><b style="font-size:13px">'+esc(c)+'</b> <span class="muted">'+cats[c].shelf+' shelf / '+cats[c].storage+' storage</span>'+
+    '<div class="shelfbar"><i style="width:'+Math.round(cats[c].shelf/t*100)+'%"></i></div></div>';
+  }).join("");
+  // top sellers
+  var sb = state.products.map(function(p){ return {p:p, q:salesOf(p.id,30).qty}; }).sort(function(a,b){return b.q-a.q;}).slice(0,5);
+  var mxq = Math.max.apply(null, sb.map(function(r){return r.q;}).concat([1]));
+  $("topSellers").innerHTML = sb.map(function(r){ return '<div class="hrow"><span>'+esc(r.p.name)+'</span><div class="htrack"><i style="width:'+Math.round(r.q/mxq*100)+'%"></i></div><b>'+r.q+'</b></div>'; }).join("");
+  // category revenue donut
+  var cc = CATS.map(function(c){ var t=0; state.sales.forEach(function(s){ if(s.ts<Date.now()-30*86400000) return; s.items.forEach(function(it){ var p=byId(it.pid); if(p&&p.cat===c) t+=it.qty*it.price; }); }); return {c:c,t:t}; });
+  var tot = cc.reduce(function(a,r){return a+r.t;},0)||1; var acc=0; var cols=["#10b981","#3b82f6","#a78bfa","#f59e0b","#ef4444","#06b6d4","#ec4899"];
+  var grad = cc.map(function(r,i){ var a0=acc/tot*360; acc+=r.t; var a1=acc/tot*360; return cols[i%cols.length]+" "+a0.toFixed(1)+"deg "+a1.toFixed(1)+"deg"; }).join(",");
+  $("catDonut").style.background="conic-gradient("+grad+")";
+  $("catDonut").innerHTML="<span>"+money(tot)+"</span>";
+  $("catLegend").innerHTML = cc.map(function(r,i){ return '<div><i style="background:'+cols[i%cols.length]+'"></i>'+esc(r.c)+' — <b>'+money(r.t)+'</b></div>'; }).join("");
+  // money snapshot
+  var shelfV=0, storV=0, potR=0;
+  state.products.forEach(function(p){ shelfV+=p.shelf*p.cost; storV+=p.storage*p.cost; potR+=totalStock(p)*effPrice(p); });
+  var waste=state.purchases.reduce(function(a,b){return a+(b.qty<0?-b.qty:0);},0);
+  $("moneySnap").innerHTML =
+    mrow("Inventory value (cost)", money(shelfV+storV)) + mrow("↳ on shelf", money(shelfV)) + mrow("↳ in storage", money(storV)) +
+    mrow("Potential revenue", money(potR)) + mrow("Potential profit", money(potR-shelfV-storV)) + mrow("Waste units logged", waste);
+  function mrow(l,v){ return '<div class="mline"><span>'+esc(l)+'</span><b>'+esc(v)+'</b></div>'; }
+}
+
+/* ---------- POS ---------- */
+function renderPOS(){
+  var q = ($("posSearch").value||"").toLowerCase(), cat = $("posCat").value, hide0 = $("posHideZero").checked;
+  var list = state.products.filter(function(p){
+    if(cat && p.cat!==cat) return false;
+    if(hide0 && p.shelf<=0) return false;
+    if(q && (p.name+" "+p.brand+" "+p.cat).toLowerCase().indexOf(q)<0) return false;
+    return true;
+  });
+  $("posGrid").innerHTML = list.map(function(p){
+    var ep = effPrice(p);
+    return '<div class="p-card'+(p.shelf<=0?' soldout':'')+'" data-add="'+p.id+'">'+
+      (p.discount>0?'<span class="disc">-'+p.discount+'%</span>':'')+
+      '<div class="cat">'+esc(p.cat)+'</div><div class="nm">'+esc(p.name)+'<br><span class="muted">'+esc(p.brand)+'</span></div>'+
+      '<div class="pr">'+money(ep)+(p.discount>0?'<span class="old">'+money(p.price)+'</span>':'')+'</div>'+
+      '<div class="stk'+(p.shelf<=p.reorder?' low':'')+'">Shelf: '+p.shelf+' • '+esc(p.unit)+'</div></div>';
+  }).join("") || '<p class="muted">No products match.</p>';
+  document.querySelectorAll("#posGrid [data-add]").forEach(function(el){
+    el.addEventListener("click", function(){ addToCart(el.dataset.add); });
+  });
+  renderCart();
+}
+function addToCart(pid){
+  var p = byId(pid); if(!p || p.shelf<=0){ toast("Out of stock on shelf"); return; }
+  var inCart = cart[pid]||0;
+  if(inCart+1 > p.shelf){ toast("Only "+p.shelf+" on shelf"); return; }
+  cart[pid]=inCart+1; renderCart();
+}
+function renderCart(){
+  var ids = Object.keys(cart); var sub=0, disc=0;
+  if(!ids.length){ $("cartLines").innerHTML = '<p class="muted">Tap products to add them.</p>'; }
+  else $("cartLines").innerHTML = ids.map(function(pid){
+    var p=byId(pid); if(!p) return ""; var q=cart[pid];
+    var lp=p.price*q, ep=effPrice(p)*q; sub+=lp; disc+=(lp-ep);
+    return '<div class="cline"><div><b>'+esc(p.name)+'</b><br><span class="muted">'+money(effPrice(p))+' each'+(p.discount?' (−'+p.discount+'%)':'')+'</span>'+
+      '<div class="qty"><button data-dec="'+pid+'">−</button><b>'+q+'</b><button data-inc="'+pid+'">+</button> <button class="btn ghost small" data-rm="'+pid+'">remove</button></div></div>'+
+      '<div class="num">'+money(ep)+'</div></div>';
+  }).join("");
+  var total = round2(sub-disc);
+  $("cartSub").textContent = money(sub); $("cartDisc").textContent = "−" + money(disc);
+  $("cartTotal").textContent = money(total);
+  document.querySelectorAll("[data-inc]").forEach(function(b){ b.addEventListener("click", function(){ addToCart(b.dataset.inc); }); });
+  document.querySelectorAll("[data-dec]").forEach(function(b){ b.addEventListener("click", function(){ var k=b.dataset.dec; cart[k]--; if(cart[k]<=0) delete cart[k]; renderCart(); }); });
+  document.querySelectorAll("[data-rm]").forEach(function(b){ b.addEventListener("click", function(){ delete cart[b.dataset.rm]; renderCart(); }); });
+  var given = parseFloat($("cashGiven").value);
+  if(!isNaN(given) && given>0) $("changeEl").textContent = given>=total ? "Change: "+money(given-total) : "Still owed: "+money(total-given);
+  else $("changeEl").textContent = "";
+}
+async function checkout(){
+  var ids=Object.keys(cart); if(!ids.length){ toast("Cart is empty"); return; }
+  for(var i=0;i<ids.length;i++){ var p=byId(ids[i]); if(!p || cart[ids[i]]>p.shelf){ toast("Not enough shelf stock: "+(p?p.name:ids[i])); return; } }
+  var items=[], sub=0, disc=0, profit=0;
+  ids.forEach(function(pid){ var p=byId(pid), q=cart[pid]; var ep=effPrice(p);
+    items.push({ pid:pid, qty:q, price:ep, was:p.price });
+    sub+=p.price*q; disc+=(p.price-ep)*q; profit+=(ep-p.cost)*q;
+  });
+  var total=round2(sub-disc);
+  var sale={ id:uid("s"), ts:Date.now(), items:items, total:total, profit:round2(profit), payment:$("payMethod").value, subtotal:round2(sub), discount:round2(disc) };
+  ids.forEach(function(pid){ byId(pid).shelf -= cart[pid]; });
+  state.sales.push(sale); cart={}; $("cashGiven").value="";
+  lastReceipt=sale;
+  await save(); renderPOS(); renderDash(); updatePosToday();
+  showReceipt(sale); toast("Sale recorded: "+money(total)); beep(true); confetti();
+}
+function showReceipt(s){
+  var lines = s.items.map(function(it){ var p=byId(it.pid); var nm=p?p.name:it.pid;
+    return '<div style="display:flex;justify-content:space-between"><span>'+esc(nm)+' ×'+it.qty+'</span><span>'+money(it.qty*it.price)+'</span></div>'; }).join("");
+  $("receiptArea").innerHTML = '<h2>'+esc(state.settings.storeName)+'</h2><div>'+new Date(s.ts).toLocaleString()+' • '+esc(s.payment)+'</div><hr>'+lines+'<hr>'+
+    (s.discount?'<div>Discount: −'+money(s.discount).replace(cur(),"")+'</div>':'')+'<h3>Total: '+money(s.total)+'</h3><p>Thank you!</p>';
+  openModal('<h3>Receipt — '+money(s.total)+'</h3><div style="border:1px dashed #aaa;border-radius:10px;padding:10px">'+$("receiptArea").innerHTML+'</div>'+
+    '<div class="mbtns"><button class="btn ghost" id="mClose" type="button">Close</button><button class="btn" id="mPrint" type="button">🖨 Print</button></div>');
+  $("mClose").addEventListener("click", closeModal);
+  $("mPrint").addEventListener("click", function(){ window.print(); });
+}
+
+/* ---------- Stock ---------- */
+function renderStock(){
+  var q=($("stockSearch").value||"").toLowerCase(), cat=$("stockCat").value, f=$("stockFilter").value;
+  var list = state.products.filter(function(p){
+    if(cat && p.cat!==cat) return false;
+    if(q && (p.name+" "+p.brand+" "+(p.supplier||"")).toLowerCase().indexOf(q)<0) return false;
+    if(f==="low" && !(p.shelf<=p.reorder)) return false;
+    if(f==="out" && !(p.shelf<=0)) return false;
+    if(f==="exp" && !(totalStock(p)>0 && daysToExp(p)<=30)) return false;
+    if(f==="over"){ var a=salesOf(p.id,30).avg; var dc=a>0.001?totalStock(p)/a:0; if(!(dc>60)) return false; }
+    if(f==="price" && !(p.market>0 && Math.abs((p.price-p.market)/p.market)>0.05)) return false;
+    return true;
+  });
+  list.sort(function(a,b){ return a.cat.localeCompare(b.cat) || a.name.localeCompare(b.name); });
+  $("stockBody").innerHTML = list.map(function(p){
+    var d=daysToExp(p), tot=totalStock(p);
+    var ecls = d<=7?"b-red":d<=14?"b-orange":d<=30?"b-blue":"b-grey";
+    var mdiff = p.market>0?(p.price-p.market)/p.market:0;
+    var mcls = Math.abs(mdiff)>0.05 ? (mdiff>0?"b-orange":"b-blue") : "b-green";
+    var pct = p.cap>0?Math.min(100,Math.round(p.shelf/p.cap*100)):0;
+    return '<tr><td><b>'+esc(p.name)+'</b><br><span class="muted">'+esc(p.cat)+' • '+esc(p.brand)+' • per '+esc(p.unit)+'<br>'+esc(p.supplier||"")+'</span></td>'+
+      '<td><span class="num '+(p.shelf<=0?'b-red badge':p.shelf<=p.reorder?'b-orange badge':'')+'">'+p.shelf+'</span> / '+p.cap+'<div class="shelfbar"><i style="width:'+pct+'%"></i></div><span class="muted">reorder at '+p.reorder+'</span></td>'+
+      '<td><span class="num">'+p.storage+'</span></td>'+
+      '<td><span class="editnum" data-edit="cost:'+p.id+'">'+money(p.cost)+'</span></td>'+
+      '<td><span class="editnum" data-edit="price:'+p.id+'">'+money(p.price)+'</span></td>'+
+      '<td><span class="editnum" data-edit="market:'+p.id+'">'+money(p.market)+'</span> <span class="badge '+mcls+'">'+(mdiff===0?"=":(mdiff>0?"+":"")+Math.round(mdiff*100)+"%")+'</span></td>'+
+      '<td><span class="editnum" data-edit="discount:'+p.id+'">'+(Number(p.discount)||0)+'%</span></td>'+
+      '<td><span class="badge '+ecls+'">'+(p.expiry||"—")+(p.expiry?' ('+d+'d)':'')+'</span><br><span class="muted">'+tot+' total</span></td>'+
+      '<td><div class="mini-btns"><button class="btn small secondary" data-act="refill:'+p.id+'">Refill</button>'+
+      '<button class="btn small" data-act="buy:'+p.id+'">Buy</button>'+
+      '<button class="btn small ghost" data-act="edit:'+p.id+'">Edit</button></div></td></tr>';
+  }).join("") || '<tr><td colspan="9" class="muted">No items match.</td></tr>';
+  document.querySelectorAll("#stockBody [data-act]").forEach(function(b){ b.addEventListener("click", function(){
+    var parts=b.dataset.act.split(":"); var kind=parts[0], pid=parts[1];
+    if(kind==="refill") quickRefill(pid);
+    if(kind==="buy") openPurchase(pid);
+    if(kind==="edit") openProductEdit(pid);
+  }); });
+  document.querySelectorAll("#stockBody [data-edit]").forEach(function(el){
+    el.addEventListener("click", function(){
+      var parts=el.dataset.edit.split(":"); inlineEdit(parts[0], parts[1]);
+    });
+  });
+}
+async function inlineEdit(field, pid){
+  var p=byId(pid); if(!p) return;
+  var label={cost:"Unit cost",price:"Sell price",market:"Market price",discount:"Discount %"}[field];
+  var v=prompt(label+" — "+p.name, field==="discount"?p.discount:(field==="cost"?p.cost:field==="price"?p.price:p.market));
+  if(v===null) return; v=parseFloat(v); if(isNaN(v)||v<0){ toast("Invalid number"); return; }
+  if(field==="discount" && v>80){ toast("Max 80%"); return; }
+  p[field]=round2(v); await save(); renderStock();
+  if($("tab-advisor").hidden===false) renderAdvisor();
+  toast("Updated");
+}
+async function quickRefill(pid){
+  var p=byId(pid); if(!p||p.storage<=0){ toast("Nothing in storage"); return; }
+  var space=Math.max(0,p.cap-p.shelf); if(space<=0){ toast("Shelf already full"); return; }
+  var q=Math.min(space,p.storage); p.shelf+=q; p.storage-=q;
+  await save(); renderStock(); toast("Moved "+q+" to shelf");
+}
+
+/* ---------- modals ---------- */
+function openModal(html){ $("modalBox").innerHTML=html; $("modalBack").hidden=false; }
+function closeModal(){ $("modalBack").hidden=true; }
+$("modalBack").addEventListener("click", function(e){ if(e.target===$("modalBack")) closeModal(); });
+
+function openProductEdit(pid){
+  var p=pid?byId(pid):{id:uid("p"),cat:"Chips",name:"",brand:"",unit:"pcs",cost:1,price:1.5,market:1.5,shelf:0,storage:0,cap:20,reorder:5,expiry:isoPlus(90),supplier:"",discount:0,barcode:""};
+  var isNew=!pid;
+  openModal('<h3>'+(isNew?"＋ New product":"Edit — "+esc(p.name))+'</h3>'+
+    '<div class="mrow"><div><label>Category</label><select id="fCat">'+CATS.map(function(c){return '<option'+(p.cat===c?" selected":"")+'>'+c+'</option>';}).join("")+'</select></div>'+
+    '<div><label>Unit</label><input id="fUnit" value="'+esc(p.unit||"pcs")+'"></div></div>'+
+    '<label>Product name</label><input id="fName" value="'+esc(p.name)+'">'+
+    '<div class="mrow"><div><label>Brand / variant</label><input id="fBrand" value="'+esc(p.brand||"")+'"></div><div><label>Supplier</label><input id="fSup" value="'+esc(p.supplier||"")+'"></div></div>'+
+    '<div class="mrow"><div><label>Cost (buy)</label><input id="fCost" type="number" step="0.01" value="'+p.cost+'"></div><div><label>Price (sell)</label><input id="fPrice" type="number" step="0.01" value="'+p.price+'"></div></div>'+
+    '<div class="mrow"><div><label>Market price</label><input id="fMarket" type="number" step="0.01" value="'+p.market+'"></div><div><label>Discount %</label><input id="fDisc" type="number" step="1" value="'+(p.discount||0)+'"></div></div>'+
+    '<div class="mrow"><div><label>Shelf qty</label><input id="fShelf" type="number" step="1" value="'+p.shelf+'"></div><div><label>Shelf capacity</label><input id="fCap" type="number" step="1" value="'+p.cap+'"></div></div>'+
+    '<div class="mrow"><div><label>Storage qty</label><input id="fStor" type="number" step="1" value="'+p.storage+'"></div><div><label>Reorder point</label><input id="fRe" type="number" step="1" value="'+p.reorder+'"></div></div>'+
+    '<label>Earliest expiry</label><input id="fExp" type="date" value="'+(p.expiry||"")+'">'+
+    '<div class="mbtns">'+(pid?'<button class="btn ghost" id="mDel" type="button">Delete</button>':'')+'<button class="btn ghost" id="mCancel" type="button">Cancel</button><button class="btn" id="mSave" type="button">Save</button></div>');
+  $("mCancel").addEventListener("click", closeModal);
+  $("mSave").addEventListener("click", async function(){
+    p.cat=$("fCat").value; p.unit=$("fUnit").value.trim()||"pcs"; p.name=$("fName").value.trim();
+    if(!p.name){ toast("Name required"); return; }
+    p.brand=$("fBrand").value.trim(); p.supplier=$("fSup").value.trim();
+    p.cost=Math.max(0,parseFloat($("fCost").value)||0); p.price=Math.max(0,parseFloat($("fPrice").value)||0);
+    p.market=Math.max(0,parseFloat($("fMarket").value)||0); p.discount=Math.min(80,Math.max(0,parseFloat($("fDisc").value)||0));
+    p.shelf=Math.max(0,parseInt($("fShelf").value)||0); p.cap=Math.max(1,parseInt($("fCap").value)||20);
+    p.storage=Math.max(0,parseInt($("fStor").value)||0); p.reorder=Math.max(0,parseInt($("fRe").value)||0);
+    p.expiry=$("fExp").value||"";
+    if(isNew) state.products.push(p);
+    await save(); closeModal(); renderStock(); toast("Saved");
+  });
+  if(pid) $("mDel").addEventListener("click", async function(){
+    if(!confirm("Delete "+p.name+"? History is kept.")) return;
+    state.products = state.products.filter(function(x){return x.id!==pid;});
+    await save(); closeModal(); renderStock();
+  });
+}
+function openPurchase(prePid){
+  var opts = state.products.map(function(p){return '<option value="'+p.id+'"'+(p.id===prePid?" selected":"")+'>'+esc(p.name+" ("+p.brand+")")+'</option>';}).join("");
+  openModal('<h3>🚚 Record purchase (buy from supplier → stock)</h3>'+
+    '<label>Product</label><select id="bPid">'+opts+'</select>'+
+    '<div class="mrow"><div><label>Quantity</label><input id="bQty" type="number" value="20" min="1"></div><div><label>Unit cost</label><input id="bCost" type="number" step="0.01" value="1"></div></div>'+
+    '<div class="mrow"><div><label>Put into</label><select id="bDest"><option value="storage">Storage</option><option value="shelf">Shelf (shop floor)</option></select></div><div><label>New earliest expiry</label><input id="bExp" type="date"></div></div>'+
+    '<label>Supplier</label><input id="bSup" placeholder="Supplier name">'+
+    '<div class="mbtns"><button class="btn ghost" id="mCancel" type="button">Cancel</button><button class="btn" id="mSave" type="button">Record purchase</button></div>');
+  var sel=$("bPid");
+  function sync(){ var p=byId(sel.value); if(p){ $("bCost").value=p.cost; $("bSup").value=p.supplier||""; $("bExp").value=p.expiry||""; } }
+  sel.addEventListener("change", sync); sync();
+  $("mCancel").addEventListener("click", closeModal);
+  $("mSave").addEventListener("click", async function(){
+    var p=byId($("bPid").value); var q=Math.max(1,parseInt($("bQty").value)||0);
+    var c=Math.max(0,parseFloat($("bCost").value)||0); var dest=$("bDest").value;
+    p.cost=c; if($("bSup").value.trim()) p.supplier=$("bSup").value.trim();
+    if($("bExp").value){ if(!p.expiry || $("bExp").value<p.expiry) p.expiry=$("bExp").value; }
+    if(dest==="storage") p.storage+=q; else p.shelf+=q;
+    state.purchases.push({ id:uid("b"), ts:Date.now(), pid:p.id, name:p.name, qty:q, unitCost:c, total:round2(q*c), supplier:p.supplier, dest:dest });
+    await save(); closeModal(); renderStock(); toast("Purchased "+q+" × "+p.name);
+  });
+}
+function openTransfer(prePid){
+  var opts = state.products.map(function(p){return '<option value="'+p.id+'"'+(p.id===prePid?" selected":"")+'>'+esc(p.name)+' (shelf '+p.shelf+' / storage '+p.storage+')</option>';}).join("");
+  openModal('<h3>🔀 Transfer between storage and shelf</h3>'+
+    '<label>Product</label><select id="tPid">'+opts+'</select>'+
+    '<div class="mrow"><div><label>Direction</label><select id="tDir"><option value="toShelf">Storage → Shelf</option><option value="toStorage">Shelf → Storage</option></select></div><div><label>Quantity</label><input id="tQty" type="number" value="10" min="1"></div></div>'+
+    '<div class="mbtns"><button class="btn ghost" id="mCancel" type="button">Cancel</button><button class="btn" id="mSave" type="button">Move</button></div>');
+  $("mCancel").addEventListener("click", closeModal);
+  $("mSave").addEventListener("click", async function(){
+    var p=byId($("tPid").value); var q=Math.max(1,parseInt($("tQty").value)||0);
+    if($("tDir").value==="toShelf"){ q=Math.min(q,p.storage,p.cap-p.shelf); if(q<=0){toast("No room / nothing to move");return;} p.storage-=q; p.shelf+=q; }
+    else { q=Math.min(q,p.shelf); if(q<=0){toast("Shelf empty");return;} p.shelf-=q; p.storage+=q; }
+    await save(); closeModal(); renderStock(); toast("Moved "+q);
+  });
+}
+function openWaste(prePid){
+  var opts = state.products.map(function(p){return '<option value="'+p.id+'"'+(p.id===prePid?" selected":"")+'>'+esc(p.name)+' (shelf '+p.shelf+' / storage '+p.storage+')</option>';}).join("");
+  openModal('<h3>🗑 Spoilage / adjustment</h3><label>Product</label><select id="wPid">'+opts+'</select>'+
+    '<div class="mrow"><div><label>From</label><select id="wFrom"><option value="shelf">Shelf</option><option value="storage">Storage</option></select></div><div><label>Qty to remove</label><input id="wQty" type="number" value="1" min="1"></div></div>'+
+    '<label>Reason</label><select id="wWhy"><option>Expired</option><option>Damaged</option><option>Stock count correction</option><option>Given away / sample</option></select>'+
+    '<div class="mbtns"><button class="btn ghost" id="mCancel" type="button">Cancel</button><button class="btn" id="mSave" type="button">Remove</button></div>');
+  $("mCancel").addEventListener("click", closeModal);
+  $("mSave").addEventListener("click", async function(){
+    var p=byId($("wPid").value); var q=Math.max(1,parseInt($("wQty").value)||0);
+    if($("wFrom").value==="shelf") p.shelf=Math.max(0,p.shelf-q); else p.storage=Math.max(0,p.storage-q);
+    state.purchases.push({ id:uid("b"), ts:Date.now(), pid:p.id, name:p.name+" — WASTE ("+$("wWhy").value+")", qty:-q, unitCost:p.cost, total:0, supplier:"—", dest:$("wFrom").value });
+    await save(); closeModal(); renderStock(); toast("Removed "+q);
+  });
+}
+function openSettings(){
+  var s=state.settings;
+  openModal('<h3>⚙ Settings</h3>'+
+    '<label>Store name</label><input id="sName" value="'+esc(s.storeName)+'">'+
+    '<div class="mrow"><div><label>Currency symbol</label><input id="sCur" value="'+esc(s.currency)+'"></div><div><label>Restock cover (days)</label><input id="sT" type="number" value="'+s.targetDays+'"></div></div>'+
+    '<label>Expiry warning (days)</label><input id="sE" type="number" value="'+s.expiryWarn+'">'+
+    '<div class="mrow"><div><label>Sale sounds</label><select id="sSnd"><option value="1">On</option><option value="0">Off</option></select></div><div><label>Theme</label><select id="sTheme"><option value="light">Light</option><option value="dark">Dark</option></select></div></div>'+
+    '<label>Risk appetite — risk % of monthly pure profit</label><select id="sRisk"><option value="-1">Auto — AI earns 0–18% from till strength</option><option value="0">0% — survival, no risks</option><option value="5">5% — very cautious</option><option value="10">10% — cautious</option><option value="15">15% — classic balance</option><option value="20">20% — bold</option></select>'+
+    '<div class="mrow"><div><label>Planned take-home / month (0 = auto)</label><input id="sPocket" type="number" step="0.01" min="0" value="'+(s.pocketTarget||0)+'"></div><div><label>Fixed costs / month (rent, wages…)</label><input id="sFixed" type="number" step="0.01" min="0" value="'+(s.fixedCosts||0)+'"></div></div>'+
+    '<div class="mbtns"><button class="btn ghost" id="mReset" type="button">Reset demo data</button><button class="btn ghost" id="mClear" type="button">Start empty</button><button class="btn ghost" id="mCancel" type="button">Cancel</button><button class="btn" id="mSave" type="button">Save</button></div>'+
+    '<p class="muted">Backup: go to Sales &amp; Buying → Export JSON.</p>');
+  $("mCancel").addEventListener("click", closeModal);
+  $("sSnd").value = s.sound===false?"0":"1"; $("sTheme").value = s.theme||"light"; $("sRisk").value = String(s.riskPct==null?-1:s.riskPct); $("sPocket").value = s.pocketTarget||0; $("sFixed").value = s.fixedCosts||0;
+  $("mSave").addEventListener("click", async function(){
+    s.storeName=$("sName").value.trim()||"Corner Store"; s.currency=$("sCur").value.trim()||"$";
+    s.targetDays=Math.max(7,parseInt($("sT").value)||21); s.expiryWarn=Math.max(7,parseInt($("sE").value)||30);
+    s.sound=$("sSnd").value==="1"; s.theme=$("sTheme").value; s.riskPct=parseInt($("sRisk").value);
+    s.pocketTarget=Math.max(0,parseFloat($("sPocket").value)||0); s.fixedCosts=Math.max(0,parseFloat($("sFixed").value)||0);
+    await save(); closeModal(); syncHeader(); applyTheme(); renderDash(); toast("Settings saved");
+  });
+  $("mReset").addEventListener("click", async function(){
+    if(!confirm("Reset all data to demo starter?")) return;
+    try{localStorage.removeItem(LS_KEY);}catch(e){}
+    var f=kvFolder(); if(f){try{await f.delete("data");}catch(e){}}
+    seed(); await save(); closeModal(); syncHeader(); renderDash(); renderStock(); toast("Reset done");
+  });
+  $("mClear").addEventListener("click", async function(){
+    if(!confirm("Delete ALL products, sales and buying history and start with an empty store? This cannot be undone. Export a backup first if you need the data.")) return;
+    state.products=[]; state.sales=[]; state.purchases=[]; state.settings.sampleData=false;
+    await save(); closeModal(); syncHeader(); renderDash(); renderStock(); renderHistory(); if(!$("tab-advisor").hidden) renderAdvisor(); if(!$("tab-buynext").hidden) renderBuyNext(); toast("Store cleared — start fresh");
+  });
+}
+
+/* ---------- history ---------- */
+function renderHistory(){
+  var q=(($("histSearch")&&$("histSearch").value)||"").toLowerCase();
+  var hf=$("hFrom")&&$("hFrom").value, ht=$("hTo")&&$("hTo").value;
+  var sales=state.sales.filter(function(s){ var k=dayKey(s.ts); if(hf&&k<hf) return false; if(ht&&k>ht) return false; return true; }).reverse();
+  if(q) sales=sales.filter(function(s){ return s.items.some(function(it){ var p=byId(it.pid); return p&&(p.name+" "+p.brand).toLowerCase().indexOf(q)>=0; }) || String(s.total).indexOf(q)>=0; });
+  $("salesCount").textContent=sales.length+" tx";
+  $("salesList").innerHTML=sales.slice(0,150).map(function(s){
+    var items=s.items.map(function(it){ var p=byId(it.pid); return esc(p?p.name:it.pid)+" ×"+it.qty; }).join(", ");
+    return '<div class="sale"><div class="hd"><span>'+money(s.total)+'</span><span class="muted">'+new Date(s.ts).toLocaleString()+'</span></div><div>'+items+'</div><div class="muted">'+esc(s.payment||"")+' • profit '+money(s.profit||0)+' <button class="btn ghost small" data-void="'+s.id+'">void &amp; restock</button></div></div>';
+  }).join("")||'<p class="muted">No sales yet — make one in POS.</p>';
+  document.querySelectorAll("[data-void]").forEach(function(b){ b.addEventListener("click", async function(){
+    if(!confirm("Void this sale and put items back on shelf?")) return;
+    var s=state.sales.find(function(x){return x.id===b.dataset.void;}); if(!s) return;
+    s.items.forEach(function(it){ var p=byId(it.pid); if(p) p.shelf+=it.qty; });
+    state.sales=state.sales.filter(function(x){return x.id!==s.id;});
+    await save(); renderHistory(); toast("Sale voided");
+  }); });
+  var buys=state.purchases.slice().reverse();
+  $("buyCount").textContent=buys.length;
+  $("buyList").innerHTML=buys.slice(0,150).map(function(b){
+    return '<div class="buy"><div class="hd"><span>'+(b.qty<0?"🗑 ":"🚚 ")+esc(b.name)+' ×'+Math.abs(b.qty)+'</span><span>'+(b.total?money(b.total):"")+'</span></div><div class="muted">'+new Date(b.ts).toLocaleString()+' • '+esc(b.supplier||"")+' → '+esc(b.dest||"")+'</div></div>';
+  }).join("")||'<p class="muted">No purchases yet.</p>';
+}
+
+/* ---------- advisor render ---------- */
+function renderAdvisor(){
+  var ins=analyze();
+  $("insCount").textContent=ins.length;
+  $("advisorStamp").textContent="Updated "+new Date().toLocaleString()+" • "+state.sales.length+" sales • "+state.products.length+" SKUs • rule engine + optional AI briefing.";
+  $("insights").innerHTML=ins.map(function(x,i){
+    return '<div class="ins '+x.level+'"><span class="tag">'+esc(x.area)+'</span><span class="tag">'+esc(x.level)+'</span><h4>'+esc(x.title)+'</h4><p>'+esc(x.detail)+'</p>'+
+    (x.action?'<button class="btn small" data-ins="'+i+'">'+esc(x.action.label)+'</button>':'')+'</div>';
+  }).join("");
+  document.querySelectorAll("[data-ins]").forEach(function(b){ b.addEventListener("click", function(){ runInsightAction(insightsCache[parseInt(b.dataset.ins)]); }); });
+  // expiry table
+  var ex=state.products.filter(function(p){return totalStock(p)>0;}).sort(function(a,b){return daysToExp(a)-daysToExp(b);}).slice(0,10);
+  $("expiryTable").innerHTML='<table class="kv-table"><tr><th>Product</th><th>Date</th><th>Left</th><th>Stock</th></tr>'+
+    ex.map(function(p){var d=daysToExp(p);return '<tr><td>'+esc(p.name)+'</td><td>'+esc(p.expiry||"—")+'</td><td><b>'+d+'d</b></td><td>'+totalStock(p)+'</td></tr>';}).join("")+'</table>';
+  // price table
+  var pr=state.products.slice().sort(function(a,b){return Math.abs((b.price-b.market)/(b.market||1))-Math.abs((a.price-a.market)/(a.market||1));}).slice(0,10);
+  $("priceTable").innerHTML='<table class="kv-table"><tr><th>Product</th><th>Price</th><th>Market</th><th>Diff</th></tr>'+
+    pr.map(function(p){var d=p.market?Math.round((p.price-p.market)/p.market*100):0;return '<tr><td>'+esc(p.name)+'</td><td>'+money(p.price)+'</td><td>'+money(p.market)+'</td><td><b>'+(d>0?"+":"")+d+'%</b></td></tr>';}).join("")+'</table>';
+  // restock
+  var T=state.settings.targetDays||21;
+  var rs=state.products.map(function(p){var a=salesOf(p.id,30).avg;var tot=totalStock(p);var sug=Math.ceil(a*T-tot);return {p:p,a:a,sug:sug};}).filter(function(r){return r.sug>0;}).sort(function(a,b){return b.sug*b.p.cost-a.sug*a.p.cost;}).slice(0,10);
+  $("restockTable").innerHTML=rs.length?('<table class="kv-table"><tr><th>Product</th><th>Sell/d</th><th>Buy</th><th></th></tr>'+
+    rs.map(function(r){return '<tr><td>'+esc(r.p.name)+'</td><td>'+r.a.toFixed(1)+'</td><td><b>'+r.sug+'</b> ≈ '+money(r.sug*r.p.cost)+'</td><td><button class="btn small" data-buy="'+r.p.id+":"+r.sug+'">Buy</button></td></tr>';}).join("")+'</table>'):'<p class="muted">Nothing to reorder for '+T+'-day cover. Good.</p>';
+  document.querySelectorAll("[data-buy]").forEach(function(b){ b.addEventListener("click", function(){ var s=b.dataset.buy.split(":"); openPurchase(s[0]); setTimeout(function(){ if($("bQty")) $("bQty").value=s[1]; },50); }); });
+  if(!chatHistory.length) addMsg("a","Hi! I watch your sales, stock, expiry and market prices. Ask me about discounts, bulk buys, expiry or prices — or hit ✨ AI daily briefing.");
+}
+async function runInsightAction(x){
+  if(!x||!x.action) return;
+  var parts=x.action.run.split(":"); var kind=parts[0], pid=parts[1];
+  var p=pid?byId(pid):null;
+  if(kind==="discount"&&p){ p.discount=Math.min(80,parseFloat(parts[2])||0); await save(); toast(p.name+": discount "+p.discount+"%"); }
+  if(kind==="price"&&p){ p.price=round2(parseFloat(parts[2])||p.price); await save(); toast(p.name+": price "+money(p.price)); }
+  if(kind==="refill"&&p){ await quickRefill(pid); }
+  if(kind==="buy"&&p){ openPurchase(pid); var q=parts[2]; setTimeout(function(){ if($("bQty")) $("bQty").value=q; },50); return; }
+  renderAdvisor(); if(!$("tab-stock").hidden) renderStock(); if(!$("tab-pos").hidden) renderPOS();
+}
+
+/* ---------- AI chat + briefing ---------- */
+function addMsg(who, text){
+  var d=document.createElement("div"); d.className="msg "+who; d.textContent=text;
+  $("chatLog").appendChild(d); $("chatLog").scrollTop=1e6; return d;
+}
+function storeSnapshot(){
+  var T=state.settings.targetDays||21;
+  var lines=state.products.map(function(p){
+    var a=salesOf(p.id,30); var tot=totalStock(p);
+    return "- "+p.name+" ["+p.cat+"/"+p.brand+"]: cost "+p.cost+", price "+p.price+(p.discount?" (-"+p.discount+"%)":"")+", market "+p.market+", shelf "+p.shelf+"/"+p.cap+", storage "+p.storage+", expiry "+(p.expiry||"n/a")+" ("+daysToExp(p)+"d), sold30d "+a.qty+" (~"+a.avg.toFixed(1)+"/d), cover "+(a.avg>0.01?(tot/a.avg).toFixed(1)+"d":"n/a");
+  }).join("\n");
+  var sales7=state.sales.filter(function(s){return s.ts>Date.now()-7*86400000;});
+  var rev7=sales7.reduce(function(x,s){return x+s.total;},0);
+  var top=insightsCache.slice(0,12).map(function(x){return "["+x.level+"/"+x.area+"] "+x.title+" — "+x.detail;}).join("\n");
+  var mline="";
+  try{ var tr=treasury(), pl=buildBuyPlan();
+    mline="\nMONEY (rolling 30d, REAL till money, all local math): revenue "+tr.rev+", goods cost "+tr.cogs+", PURE PROFIT "+tr.profit+" ("+tr.tx+" sales). Fixed costs "+tr.fixed+". Essentials refill ~"+tr.essentials+" ("+tr.coreN+" core items). EXPLICIT ZERO-RISK GATE: "+tr.profit+" - ("+pl.plannedPocket+" pocket + "+tr.essentials+" essentials + "+tr.fixed+" fixed) = "+pl.gateRemainder+(pl.gateZero?" <= 0, so riskBudget = 0, riskPercent = 0. No risks this month; risk another month.":" > 0, surplus exists.")+" Risk policy: "+Math.round(pl.RISK*100)+"% ("+pl.riskB+") — "+pl.pol.reasons.join(" ")+" Pocket plan: "+pl.plannedPocket+" (floor "+pl.floor+"), actual pocket "+pl.pocket+". Survival (COST basis): holds "+pl.held+" (pocket + sellable stock "+pl.sellable+" after "+pl.reserve+" waste reserve) vs reopen "+pl.reopen+" = x"+(pl.coverN>=99?"inf":pl.coverN.toFixed(2))+".\nBUY NOW: "+(pl.buy.map(function(x){return x.name+" x"+x.qty+" ("+x.cost+")";}).join("; ")||"none")+"\nRISKS: "+(pl.risk.map(function(x){return x.name+" x"+x.qty+" ("+x.cost+")";}).join("; ")||"none")+"\nDO NOT BUY: "+(pl.nobuy.map(function(x){return x.name;}).join("; ")||"none")+"\nSELL NOW: "+(pl.sell.filter(function(x){return x.act==="SELL NOW";}).map(function(x){return x.name;}).join("; ")||"none");
+  }catch(e){}
+  return "STORE: "+state.settings.storeName+" ("+cur()+"), "+state.products.length+" SKUs across Milk 2, Jam 3, Chips 7, Cocoa 1, Sugar 2, Egg 1, Candy 6. Target cover "+T+"d.\nSALES last 7d: "+sales7.length+" tx, revenue "+rev7.toFixed(2)+".\nSTOCK:\n"+lines+"\nTOP RULE INSIGHTS:\n"+top+mline;
+}
+var AI_PREFIX = "You are a practical small-grocery advisor for a corner store. Be concrete: name products, quantities, percents, prices. Keep answers under 220 words, use short bullets. Never invent products. Base everything on the STORE DATA below. If data is thin, say so and give a safe default. House money rules: protect balance over max profit — most monthly pure profit stays in safe rotation of proven sellers, only an earned risk slice (about 0–18% depending on till strength, given in data) goes to risky moves, and the owner takes home only what is left after safe buys; the owner also keeps a planned pocket (a set monthly target, or an automatic 10% floor) that no risk may touch, subtracts fixed monthly costs first, and applies the explicit gate profit − (pocket + essentials + fixed) ≤ 0 → ZERO risk this month, saying plainly that we risk another day or month, not this one; survival math always uses cost price with a waste reserve, never selling price; never claim live market feeds or external connectivity — market prices are typed in by the owner and all math runs locally in the page; always prove survival (what remains if the risk is fully lost must cover the next essentials refill). When asked for the buying plan, speak in first person as the owner (I), with exact dollars, quantities and dates.\n";
+function ruleFallbackAnswer(q){
+  q=(q||"").toLowerCase();
+  var pick=function(keys){ return insightsCache.filter(function(x){ var t=(x.area+" "+x.title+" "+x.detail).toLowerCase(); return keys.some(function(k){return t.indexOf(k)>=0;}); }).slice(0,6); };
+  var sel=[];
+  if(/discount|promo|sale|offer/.test(q)) sel=pick(["discount","slow","overstock","bundle","clearance"]);
+  else if(/expir|fresh|spoilt|waste|date/.test(q)) sel=pick(["expiry"]);
+  else if(/buy|order|quantity|bulk|restock|supplier|purchase/.test(q)) sel=pick(["purchase","stock","shelf"]);
+  else if(/price|market|raise|lower|margin|profit/.test(q)) sel=pick(["price","profit","market","margin"]);
+  else sel=insightsCache.slice(0,6);
+  if(!sel.length) return "No matching issues right now — store looks healthy on that topic. Top overall actions:\n"+insightsCache.slice(0,3).map(function(x){return "• "+x.title+" — "+x.detail;}).join("\n");
+  return sel.map(function(x){return "• "+x.title+"\n  "+x.detail+(x.action?"\n  Quick action: "+x.action.label:"");}).join("\n\n");
+}
+async function askAI(q){
+  analyze();
+  var bubble=addMsg("a","… thinking over your sales + stock …");
+  var spin=setInterval(function(){ bubble.textContent+=" ."; },600);
+  try{
+    var hasAI=false; try{ hasAI = (typeof root!=="undefined" && root.generateText); }catch(e){}
+    if(!hasAI) throw new Error("no-ai");
+    var prompt=AI_PREFIX+"<STORE DATA>\n"+storeSnapshot()+"\n</STORE DATA>\nTASK: "+q;
+    var full="";
+    var res=await root.generateText({ instruction:prompt, onChunk:function(d){ full=d.fullTextSoFar; bubble.textContent=full; $("chatLog").scrollTop=1e6; } });
+    clearInterval(spin);
+    bubble.textContent=(res&&res.text?res.text:full)||ruleFallbackAnswer(q);
+    chatHistory.push({q:q,a:bubble.textContent});
+  }catch(e){
+    clearInterval(spin);
+    bubble.textContent="(Offline rule answer — AI unavailable)\n\n"+ruleFallbackAnswer(q);
+  }
+  $("chatLog").scrollTop=1e6;
+}
+async function aiBriefing(){
+  var box=$("briefBox"); box.hidden=false; $("briefText").textContent="… generating briefing from your sales, stock, expiry and market prices …";
+  showTab("advisor"); box.scrollIntoView({behavior:"smooth",block:"center"});
+  analyze();
+  try{
+    var hasAI=false; try{ hasAI=(typeof root!=="undefined"&&root.generateText);}catch(e){}
+    if(!hasAI) throw new Error("no-ai");
+    var prompt=AI_PREFIX+"<STORE DATA>\n"+storeSnapshot()+"\n</STORE DATA>\nTASK: Write today's store briefing with exactly these sections: 1) TODAY: top 3 money actions (with product + qty/price/discount). 2) EXPIRY: what expires in 14 days + action each. 3) BUY LIST: products to bulk-buy with quantities. 4) PRICES: what to raise/lower vs market. 5) ONE extra tip. Short bullets, numbers everywhere.";
+    var full="";
+    var res=await root.generateText({ instruction:prompt, onChunk:function(d){ full=d.fullTextSoFar; $("briefText").textContent=full; } });
+    $("briefText").textContent=(res&&res.text?res.text:full)||ruleFallbackAnswer("briefing");
+    addMsg("a","Briefing ready — see the AI briefing card above.");
+  }catch(e){
+    var fb=insightsCache.slice(0,8).map(function(x){return "• "+x.title+" — "+x.detail;}).join("\n");
+    $("briefText").textContent="(Offline rule briefing — AI unavailable)\n\n"+fb;
+  }
+}
+
+/* ---------- wiring ---------- */
+function syncHeader(){ $("storeNameEl").textContent=state.settings.storeName||"Corner Store"; }
+function tickClock(){ $("clockEl").textContent=new Date().toLocaleString(); }
+setInterval(tickClock,1000);
+
+$("settingsBtn").addEventListener("click", openSettings);
+$("chargeBtn").addEventListener("click", checkout);
+$("clearCartBtn").addEventListener("click", function(){ cart={}; renderCart(); });
+$("cashGiven").addEventListener("input", renderCart);
+$("posSearch").addEventListener("input", renderPOS);
+$("posCat").addEventListener("change", renderPOS);
+$("posHideZero").addEventListener("change", renderPOS);
+$("stockSearch").addEventListener("input", renderStock);
+$("stockCat").addEventListener("change", renderStock);
+$("stockFilter").addEventListener("change", renderStock);
+$("addProductBtn").addEventListener("click", function(){ openProductEdit(null); });
+$("buyBtn").addEventListener("click", function(){ openPurchase(null); });
+$("qaBuyBtn").addEventListener("click", function(){ openPurchase(null); });
+$("transferBtn").addEventListener("click", function(){ openTransfer(null); });
+$("qaTransferBtn").addEventListener("click", function(){ openTransfer(null); });
+$("wasteBtn").addEventListener("click", function(){ openWaste(null); });
+$("rerunBtn").addEventListener("click", function(){ renderAdvisor(); toast("Analysis refreshed"); });
+$("briefBtn").addEventListener("click", aiBriefing);
+$("qaBriefBtn").addEventListener("click", aiBriefing);
+$("chatSend").addEventListener("click", function(){ var q=$("chatInput").value.trim(); if(!q) return; addMsg("u",q); $("chatInput").value=""; askAI(q); });
+$("chatInput").addEventListener("keydown", function(e){ if(e.key==="Enter"){ $("chatSend").click(); } });
+document.querySelectorAll(".qchips button").forEach(function(b){ b.addEventListener("click", function(){ addMsg("u",b.dataset.q); askAI(b.dataset.q); }); });
+if($("histSearch")) $("histSearch").addEventListener("input", renderHistory);
+$("exportBtn").addEventListener("click", function(){
+  var blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="store-backup-"+todayISO()+".json"; a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+});
+$("themeBtn").addEventListener("click", async function(){ state.settings.theme = (state.settings.theme==="dark")?"light":"dark"; await save(); applyTheme(); });
+$("sndBtn").addEventListener("click", async function(){ state.settings.sound = (state.settings.sound===false); await save(); applyTheme(); beep(true); });
+$("reprintBtn").addEventListener("click", function(){ if(lastReceipt) showReceipt(lastReceipt); else toast("No sale yet this session"); });
+$("csvSalesBtn").addEventListener("click", exportSalesCSV);
+$("csvStockBtn").addEventListener("click", exportStockCSV);
+$("importBtn").addEventListener("click", function(){ $("importFile").click(); });
+$("importFile").addEventListener("change", function(){ if(this.files[0]) importBackup(this.files[0]); this.value=""; });
+$("copyBriefBtn").addEventListener("click", async function(){
+  var t=$("briefText").textContent||"";
+  try{ await navigator.clipboard.writeText(t); toast("Briefing copied"); }
+  catch(e){ var ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy");toast("Briefing copied");}catch(_){toast("Copy failed");} ta.remove(); }
+});
+$("hFrom").addEventListener("change", renderHistory);
+$("hTo").addEventListener("change", renderHistory);
+$("planBtn").addEventListener("click", aiBuyPlan);
+$("startEmptyBtn").addEventListener("click", async function(){
+  if(!confirm("Clear ALL sample products, sales and buying history and start empty?")) return;
+  state.products=[]; state.sales=[]; state.purchases=[]; state.settings.sampleData=false;
+  await save(); renderDash(); renderPOS(); renderStock(); renderHistory(); renderAdvisor(); renderBuyNext(); toast("Samples cleared — real numbers only from now on");
+});
+$("keepSamplesBtn").addEventListener("click", async function(){ state.settings.sampleData=false; await save(); renderDash(); });
+
+/* ---------- enhancements: theme, sound, confetti, csv, backup ---------- */
+function normalizeSettings(){
+  var d = { storeName:"Corner Store", currency:"$", targetDays:21, expiryWarn:30, sound:true, theme:"light", riskPct:-1, pocketTarget:0, fixedCosts:0, sampleData:false };
+  state.settings = Object.assign(d, state.settings||{});
+}
+function applyTheme(){
+  var t = (state.settings&&state.settings.theme)||"light";
+  document.documentElement.dataset.theme = t==="dark"?"dark":"light";
+  var b=$("themeBtn"); if(b) b.textContent = t==="dark"?"☀️":"🌙";
+  var s=$("sndBtn"); if(s) s.textContent = (state.settings.sound===false)?"🔇":"🔊";
+}
+function countUp(el, target, fmt){
+  try{
+    if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches){ el.textContent=fmt(target); return; }
+    var t0=null, dur=700;
+    function step(ts){ if(!t0)t0=ts; var k=Math.min(1,(ts-t0)/dur); k=1-Math.pow(1-k,3);
+      el.textContent=fmt(target*k); if(k<1) requestAnimationFrame(step); else el.textContent=fmt(target); }
+    requestAnimationFrame(step);
+  }catch(e){ try{ el.textContent=fmt(target); }catch(_){} }
+}
+function beep(ok){
+  if(state.settings.sound===false) return;
+  try{
+    var C=window.AudioContext||window.webkitAudioContext; if(!C) return;
+    var ctx=beep._c||(beep._c=new C());
+    if(ctx.state==="suspended") ctx.resume();
+    var o=ctx.createOscillator(), g=ctx.createGain();
+    o.type="sine"; o.frequency.value=ok?880:220; g.gain.value=0.08;
+    o.connect(g); g.connect(ctx.destination); o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+0.18); o.stop(ctx.currentTime+0.2);
+  }catch(e){}
+}
+function confetti(){
+  try{
+    if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var c=$("confetti"); if(!c) return; var x=c.getContext("2d");
+    c.width=innerWidth; c.height=innerHeight; c.hidden=false;
+    var cols=["#10b981","#3b82f6","#f59e0b","#ef4444","#a78bfa"];
+    var ps=[]; for(var i=0;i<90;i++) ps.push({x:innerWidth/2+(Math.random()-0.5)*220, y:innerHeight*0.35, vx:(Math.random()-0.5)*9, vy:-Math.random()*9-2, s:4+Math.random()*5, col:cols[i%cols.length], r:Math.random()*6.28});
+    var t0=performance.now();
+    (function anim(t){ var k=(t-t0)/1400; x.clearRect(0,0,c.width,c.height);
+      ps.forEach(function(p){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.35; p.r+=0.15;
+        x.save(); x.translate(p.x,p.y); x.rotate(p.r); x.fillStyle=p.col; x.fillRect(-p.s/2,-p.s/2,p.s,p.s*0.6); x.restore(); });
+      if(k<1) requestAnimationFrame(anim); else { c.hidden=true; x.clearRect(0,0,c.width,c.height); }
+    })(t0);
+  }catch(e){}
+}
+var lastReceipt=null;
+function updatePosToday(){
+  var el=$("posToday"); if(!el) return; var t=todayISO(), s=0, n=0;
+  state.sales.forEach(function(x){ if(dayKey(x.ts)===t){ s+=x.total; n++; } });
+  el.textContent="Today: "+money(s)+" ("+n+")";
+}
+function downloadFile(name, text, type){
+  var b=new Blob([text],{type:type||"text/plain"}); var a=document.createElement("a");
+  a.href=URL.createObjectURL(b); a.download=name; a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+}
+function csvEsc(v){ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+function exportSalesCSV(){
+  var rows=[["date","id","items","total","profit","payment"]];
+  state.sales.forEach(function(s){ rows.push([new Date(s.ts).toISOString(), s.id, s.items.map(function(it){var p=byId(it.pid);return (p?p.name:it.pid)+" x"+it.qty;}).join("; "), s.total, s.profit||"", s.payment||""]); });
+  downloadFile("sales-"+todayISO()+".csv", rows.map(function(r){return r.map(csvEsc).join(",");}).join("\n"), "text/csv");
+  toast("Sales CSV downloaded");
+}
+function exportStockCSV(){
+  var rows=[["id","category","name","brand","unit","cost","price","market","discount%","shelf","capacity","storage","expiry","supplier"]];
+  state.products.forEach(function(p){ rows.push([p.id,p.cat,p.name,p.brand,p.unit,p.cost,p.price,p.market,p.discount||0,p.shelf,p.cap,p.storage,p.expiry||"",p.supplier||""]); });
+  downloadFile("stock-"+todayISO()+".csv", rows.map(function(r){return r.map(csvEsc).join(",");}).join("\n"), "text/csv");
+  toast("Stock CSV downloaded");
+}
+function importBackup(file){
+  var rd=new FileReader();
+  rd.onload=function(){
+    try{
+      var o=JSON.parse(rd.result);
+      if(!o||!Array.isArray(o.products)||!o.products.length) throw new Error("bad");
+      state=o; normalizeSettings();
+      save().then(function(){
+        syncHeader(); applyTheme(); renderDash(); renderPOS(); renderStock(); renderHistory(); renderAdvisor();
+        toast("Backup restored");
+      });
+    }catch(e){ toast("Invalid backup file"); }
+  };
+  rd.readAsText(file);
+}
+
+/* ---------- buy-next: real-money treasury, adaptive risk, plan ---------- */
+var BUY_PROMPT = "You are me, the owner of this corner store, planning with REAL money from MY till. Rules: protect balance over max profit — most of my monthly pure profit stays in safe rotation of proven sellers and essentials; only an earned slice of risk (roughly 0–18% depending on till strength, given in data) goes to risky moves; my pocket (take-home) is what is left after safe buys plus capped risks. I also keep a planned pocket (my set monthly target, or an automatic 10% floor) that no risk may touch, and I subtract my fixed monthly costs first: the EXPLICIT ZERO-RISK GATE is profit − (planned pocket + essentials + fixed) ≤ 0 → riskBudget = 0, riskPercent = 0, and I say plainly that we risk another day or month, not this one. My survival math uses COST price only (never selling price) and subtracts an expected waste reserve (30% of cost for stock expiring within 14 days, 15% within 30 days, 5% otherwise). Always prove survival: state exactly what I still hold (cash + sellable stock) if every risky dollar is lost, and that it covers the next essentials refill. Speak in first person (I). Name products, units, dollars, dates. Under 260 words. Sections: MY TILL / MY POCKET / BUY NOW / SMALL RISKS / WAIT / DO NOT BUY / SELL NOW + HOLD / SURVIVAL CHECK.\n";
+function treasury(){
+  var now = Date.now(), since = now-30*86400000, rev=0, cogs=0, tx=0, revW1=0, revW2=0;
+  state.sales.forEach(function(s){
+    if(s.ts<since) return; rev+=s.total; cogs+=(s.total-(s.profit||0)); tx++;
+    if(s.ts>=now-7*86400000) revW1+=s.total; else if(s.ts>=now-14*86400000) revW2+=s.total;
+  });
+  var T = state.settings.targetDays||21, E=0, coreN=0;
+  state.products.forEach(function(p){
+    var a = salesOf(p.id,30).avg;
+    if(a>=0.8){ coreN++; E += Math.max(0, Math.ceil(a*14)-totalStock(p))*p.cost; }
+  });
+  var stockV=0, expV=0;
+  state.products.forEach(function(p){ var v=totalStock(p)*p.cost; stockV+=v; if(daysToExp(p)<=14) expV+=v; });
+  return { rev:round2(rev), cogs:round2(cogs), profit:round2(Math.max(0,rev-cogs)), tx:tx,
+    essentials:round2(E), coreN:coreN, revW1:round2(revW1), revW2:round2(revW2),
+    fixed:round2(Math.max(0, state.settings.fixedCosts||0)),
+    expPressure: stockV>0? expV/stockV : 0 };
+}
+function riskPolicy(tr, health){
+  var reasons=[];
+  var manual = (state.settings&&state.settings.riskPct!=null)? state.settings.riskPct : -1;
+  if(manual>=0) return { pct: manual/100, reasons:["Manual setting from Settings: "+manual+"% (your choice overrides my auto meter)."] };
+  if(tr.profit<=0) return { pct:0, reasons:["No pure profit this month — survival mode. Risk is 0% until the till recovers."] };
+  if(tr.profit < tr.essentials) return { pct:0, reasons:["Profit "+money(tr.profit)+" cannot even cover essentials "+money(tr.essentials)+" — risk 0%. Every cent protects the doors."] };
+  var buf = tr.essentials>0? tr.profit/tr.essentials : 99;
+  var r;
+  if(buf>=3){ r=0.18; reasons.push("Till buffer ×"+buf.toFixed(1)+" (profit covers essentials 3× or more) — I have earned 18% risk."); }
+  else if(buf>=2){ r=0.15; reasons.push("Till buffer ×"+buf.toFixed(1)+" — healthy enough for the classic 15% risk."); }
+  else { r=0.10; reasons.push("Till buffer only ×"+buf.toFixed(1)+" — I stay cautious at 10% risk."); }
+  if(health<50){ r=Math.min(r,0.05); reasons.push("Shop health "+health+"/100 is fragile — risk capped at 5%."); }
+  else if(health<70){ r=Math.min(r,0.10); reasons.push("Shop health "+health+"/100 is shaky — risk capped at 10%."); }
+  if(tr.expPressure>0.25){ r=Math.min(r,0.05); reasons.push("Over 25% of stock value expires within 14 days — risk capped at 5% until it is cleared."); }
+  else if(tr.expPressure>0.12){ r=Math.min(r,0.10); reasons.push("Expiry pressure "+Math.round(tr.expPressure*100)+"% of stock value — risk capped at 10%."); }
+  if(tr.revW2>50 && tr.revW1 < 0.6*tr.revW2){ r=Math.min(r,0.05); reasons.push("Sales fell "+Math.round((1-tr.revW1/tr.revW2)*100)+"% vs the week before — risk capped at 5%."); }
+  return { pct:r, reasons:reasons };
+}
+function buildBuyPlan(){
+  var tr = treasury();
+  var T = state.settings.targetDays||21;
+  var health = healthScore(analyze());
+  // SINGLE SOURCE OF TRUTH for pocket and the zero-risk gate.
+  // Fund order: fixed costs first, then the planned pocket, then essentials.
+  // Risk may only ever come from what is left after all three.
+  var P = tr.profit, E = tr.essentials, fixed = tr.fixed;
+  var availableAfterFixed = round2(Math.max(0, P - fixed));
+  var target = Math.max(0, state.settings.pocketTarget||0);
+  var floor = round2(Math.min(0.10*P, availableAfterFixed));
+  var plannedPocket = target>0 ? round2(Math.min(target, availableAfterFixed)) : floor;
+  // EXPLICIT ZERO-RISK GATE (exact formula): profit minus planned take-home, essentials and fixed costs.
+  var gateRemainder = round2(P - (plannedPocket + E + fixed));
+  var gateZero = gateRemainder<=0;
+  var pol = gateZero
+    ? { pct:0, reasons:["EXPLICIT ZERO-RISK GATE: profit "+money(P)+" − (pocket "+money(plannedPocket)+" + essentials "+money(E)+" + fixed "+money(fixed)+") = "+money(gateRemainder)+" ≤ 0. Nothing is left after pocket and essentials, so riskBudget = 0 (riskPercent = 0) this month. Taking risk is deferred to another day or month, when surplus exists."] }
+    : riskPolicy(tr, health);
+  var RISK = pol.pct, SAFE = 1-pol.pct;
+  if(gateZero){ RISK = 0; SAFE = 1; } // hard enforcement: no risk share exists while the gate is closed
+  var safe=[], risk=[], wait=[], nobuy=[], sell=[];
+  state.products.forEach(function(p){
+    var s30=salesOf(p.id,30), s14=salesOf(p.id,14), avg=s30.avg, tot=totalStock(p);
+    var cover = avg>0.01? tot/avg : 999;
+    var d = daysToExp(p);
+    var need = Math.max(0, Math.ceil(avg*T - tot));
+    var core = avg>=0.8;
+    var mk = function(q, why, sev){ return { pid:p.id, name:p.name+" ("+p.brand+")", qty:q, unit:p.unit, cost:round2(q*p.cost), why:why, sev:sev }; };
+    if(tot<=0 && avg>0.01){
+      safe.push(mk(Math.max(1,Math.ceil(avg*T)), "EMPTY on shelf and storage, yet sells ~"+avg.toFixed(1)+"/day. Every empty day is lost cash.", 0));
+    } else if(tot<=p.reorder || (avg>0.05 && cover<4)){
+      safe.push(mk(Math.max(1,Math.ceil(Math.max(avg*T-tot, avg*7))), "Low: ~"+cover.toFixed(1)+" days left ("+tot+" on hand). Heartbeat stock.", 1));
+    } else if(need>0 && cover<10){
+      if(core) safe.push(mk(need, "Fast mover, only "+cover.toFixed(1)+" days of cover. Buy in quantity.", 2));
+      else risk.push(mk(need, "Runs out in "+cover.toFixed(1)+"d but a slower seller — small top-up only.", 3));
+    } else if(need>0 && cover<=21){
+      var w = Math.max(0,Math.ceil(cover-14));
+      wait.push({ pid:p.id, name:p.name+" ("+p.brand+")", qty:need, unit:p.unit, cost:round2(need*p.cost), when:w, date:isoPlus(w), why:"Healthy now ("+cover.toFixed(1)+"d cover)." });
+    } else {
+      var reason=null;
+      if(cover>60&&tot>0) reason="Overstocked ("+Math.round(cover)+" days cover, "+tot+" units). Sell down first.";
+      else if(s14.qty===0&&tot>5) reason="Zero sales in 14 days with "+tot+" units sitting.";
+      else if(d<=30&&tot>0) reason="Expires in "+d+"d — sell existing stock, add nothing.";
+      if(reason) nobuy.push({ name:p.name+" ("+p.brand+")", why:reason });
+    }
+    if(tot>0 && d<=14) sell.push({ name:p.name, act:"SELL NOW", cls:"b-no", why:"Expires in "+d+"d — front display, discount on." });
+    else if(tot>0 && cover>60) sell.push({ name:p.name, act:"SELL NOW", cls:"b-risk", why:"Overstock ("+Math.round(cover)+"d) — bundle or 10–15% promo." });
+    else if(avg>=1 && p.shelf<=Math.max(1,p.reorder/2)) sell.push({ name:p.name, act:"DON'T DISCOUNT", cls:"b-safe", why:"Sells itself (~"+avg.toFixed(1)+"/day, low shelf). Full price." });
+  });
+  var c1 = 0; safe.forEach(function(x){ if(x.sev<=1) c1+=x.cost; }); c1=round2(c1);
+  var safeB = round2(SAFE*P), riskB = round2(RISK*P);
+  var over = Math.max(0, round2(c1 - safeB));
+  var doorsOverride = over>0;
+  if(doorsOverride) riskB = round2(Math.max(0, riskB - over));
+  if(gateZero) riskB = 0; // hard enforcement: zero risk money is ever allocated when the gate is closed
+  var t2room = round2(Math.max(0, safeB - Math.min(c1, safeB)));
+  var t2ok=[], t2spent=0, deferred=0;
+  safe.filter(function(x){return x.sev>=2;}).sort(function(a,b){return a.sev-b.sev;}).forEach(function(x){
+    if(x.cost<=t2room-t2spent+1e-9){ t2ok.push(x); t2spent=round2(t2spent+x.cost); }
+    else { deferred++; wait.push({ pid:x.pid, name:x.name, qty:x.qty, unit:x.unit, cost:x.cost, when:7, date:isoPlus(7), why:"Deferred: over the "+Math.round(SAFE*100)+"% safe budget — next week. "+x.why }); }
+  });
+  // Allocation order: fixed obligations first, then essentials/safe stock, then planned pocket, risk LAST from genuine surplus.
+  var fundsForStock = round2(Math.max(0, P - fixed));
+  var safeSpend = round2(Math.min(c1 + t2spent, fundsForStock));
+  var shortfall = round2(Math.max(0, c1 - fundsForStock));
+  var riskWanted=0; risk.forEach(function(x){ riskWanted=round2(riskWanted+x.cost); });
+  // plannedPocket, floor, gateRemainder and gateZero all come from the single block at the top: reused here, never recomputed.
+  var riskRoom = round2(Math.max(0, P - safeSpend - plannedPocket - fixed));
+  var riskCap = gateZero ? 0 : Math.min(riskB, riskRoom); // hard enforcement
+  var riskOk=[], riskSpent=0;
+  risk.sort(function(a,b){return a.sev-b.sev;}).forEach(function(x){
+    if(riskSpent+x.cost<=riskCap+1e-9){ riskOk.push(x); riskSpent=round2(riskSpent+x.cost); }
+    else { deferred++; wait.push({ pid:x.pid, name:x.name, qty:x.qty, unit:x.unit, cost:x.cost, when:7, date:isoPlus(7), why:(riskRoom<=0?"No surplus this month — take-home + refill + fixed leave $0, so no risks now. Another month, not this one. ":"Deferred: over the risk cap — revisit if sales hold. ")+x.why }); }
+  });
+  var pocket = round2(Math.max(0, P - safeSpend - riskSpent - fixed));
+  var pocketCut = round2(Math.max(0, plannedPocket - pocket));
+  // Spoilage/waste reserve on the NEW stock, at COST price: items expiring soon are haircut harder,
+  // because part of them may never sell. Survival counts only sellable stock, never selling price.
+  var reserve=0, fundedBase=Math.max(1, c1+t2spent);
+  safe.filter(function(x){return x.sev<=1;}).concat(t2ok).forEach(function(x){
+    var p=byId(x.pid), d=p?daysToExp(p):9999, h=d<=14?0.30:(d<=30?0.15:0.05);
+    reserve+=x.cost*h;
+  });
+  reserve = round2(reserve * Math.min(1, safeSpend/fundedBase));
+  var reopen = round2(E + fixed);
+  var sellable = round2(Math.max(0, safeSpend - reserve));
+  var held = round2(pocket + sellable);
+  var coverN = reopen>0? held/reopen : 99;
+  return { tr:tr, health:health, pol:pol, RISK:RISK, SAFE:SAFE,
+    buy: safe.filter(function(x){return x.sev<=1;}).concat(t2ok),
+    risk: riskOk, wait:wait, nobuy:nobuy, sell:sell,
+    c1:c1, safeB:safeB, riskB:riskB, safeSpend:safeSpend, riskSpent:riskSpent,
+    pocket:pocket, held:held, coverN:coverN, shortfall:shortfall, floor:floor, riskRoom:riskRoom, fixed:fixed,
+    plannedPocket:plannedPocket, pocketCut:pocketCut, pocketAuto:!(target>0),
+    gateZero:gateZero, gateRemainder:gateRemainder,
+    reserve:reserve, sellable:sellable, reopen:reopen,
+    riskWanted:riskWanted, riskSkipped:(riskWanted>0 && riskSpent<=0 && riskRoom<=0),
+    doorsOverride:doorsOverride, deferred:deferred };
+}
+function buildNarrative(pl){
+  var tr = pl.tr, L=[];
+  L.push("I closed the month with "+money(tr.rev)+" through the till ("+tr.tx+" sales). "+money(tr.cogs)+" of that was the stock it cost me, so my REAL pure profit in hand is "+money(tr.profit)+". Fixed monthly costs (rent, wages…) take "+money(tr.fixed)+", leaving "+money(round2(tr.profit-tr.fixed))+" to run the shop and pay myself. From here on, every dollar below is cash from my own pocket.");
+  L.push("First I protect the doors: my core ("+tr.coreN+" daily sellers) needs "+money(tr.essentials)+" to stay alive, and stockouts plus lows cost "+money(pl.c1)+". I fund those first, no debate"+(pl.doorsOverride?" — this month they even ate into my risk budget, because a closed shop earns nothing":"")+".");
+  L.push("Then I split by discipline, not greed: "+Math.round(pl.SAFE*100)+"% safe rotation ("+money(pl.safeB)+"), "+Math.round(pl.RISK*100)+"% risk ("+money(pl.riskB)+"). "+pl.pol.reasons.join(" "));
+  L.push("EXPLICIT ZERO-RISK CHECK: "+money(tr.profit)+" − ("+money(pl.plannedPocket)+" planned pocket + "+money(tr.essentials)+" essentials + "+money(tr.fixed)+" fixed) = "+money(pl.gateRemainder)+(pl.gateZero?" ≤ 0 → riskBudget = 0 (riskPercent = 0). Nothing is left after pocket and essentials, so I take NO risk this day and this month. We risk another day or month, when surplus exists.":" > 0 → surplus exists, so risk is allowed but only inside its cap."));
+  L.push("I also protect my take-home: my plan was "+money(pl.plannedPocket)+(pl.pocketAuto?" (auto 10% floor)":" (my set target)")+" that no risk may touch, and risk comes only from genuine surplus above essentials + safe buys + fixed + that plan — this month my risk room is "+money(pl.riskRoom)+".");
+  L.push("My buys: "+money(pl.safeSpend)+" safe"+(pl.riskSpent>0?" plus "+money(pl.riskSpent)+" of deliberate risk":" and zero risk this month")+(pl.deferred>0?"; "+pl.deferred+" item(s) deferred to next week (over budget).":"")+". What remains, "+money(pl.pocket)+", goes into MY pocket — take-home, not shop money."+(pl.pocketCut>0?" (My plan was "+money(pl.plannedPocket)+"; it was cut by "+money(pl.pocketCut)+" because the month could not cover it — the shop eats first.)":"")+(pl.riskSkipped?" I had "+money(pl.riskWanted)+" of risks in mind, but after take-home + refill + fixed the remainder is $0 — so NO risks this month. We risk another month, not this one.":""));
+  L.push("Survival check (all at COST price, never selling price): if every risky dollar is lost, I still hold "+money(pl.pocket)+" cash + "+money(pl.sellable)+" of proven stock ("+money(pl.safeSpend)+" minus "+money(pl.reserve)+" expected waste reserve) = "+money(pl.held)+". Reopening costs "+money(pl.reopen)+" (essentials "+money(tr.essentials)+" + fixed "+money(tr.fixed)+") — covered ×"+(pl.coverN>=99?"∞":pl.coverN.toFixed(2))+". I reopen, I restock, I continue. That is the whole point: the risk can never kill me.");
+  if(pl.shortfall>0) L.push("⚠️ Shortfall: I am "+money(pl.shortfall)+" short of covering essentials. I buy what "+money(tr.profit)+" allows, take $0 home, and cover the gap with extra cash or supplier credit.");
+  return L.join("\n\n");
+}
+function renderBuyNext(){
+  var pl = buildBuyPlan(), tr = pl.tr;
+  var k = function(v,l,sub){ return '<div class="kpi"><div class="v">'+esc(v)+'<span class="till-sub">'+esc(sub)+'</span></div><div class="l">'+esc(l)+'</div></div>'; };
+  $("tillRow").innerHTML =
+    k(money(tr.rev),"Till in","30d revenue") + k(money(tr.cogs),"Stock it cost me","30d goods cost") +
+    k(money(tr.profit),"Pure profit","my real money") + k(money(tr.fixed),"Fixed costs","rent, wages…") +
+    k(money(tr.essentials),"Essentials","core refill / 14d") +
+    k(money(pl.safeB),"Safe rotation",Math.round(pl.SAFE*100)+"% of profit") + k(money(pl.riskB),"Risk cap",Math.round(pl.RISK*100)+"% of profit") +
+    k(money(pl.pocket),"My pocket","take-home" + (pl.pocketCut>0?" (cut "+money(pl.pocketCut)+")":""));
+  var ok = pl.coverN>=1;
+  $("surviveBox").innerHTML = '<h3>'+(ok?"✅ Survival check passed":"⚠️ Survival check FAILED")+' — risk '+Math.round(pl.RISK*100)+'%</h3>' +
+    '<div class="surv-math">EXPLICIT GATE: profit '+money(tr.profit)+' − (pocket '+money(pl.plannedPocket)+' + essentials '+money(tr.essentials)+' + fixed '+money(tr.fixed)+') = <b>'+money(pl.gateRemainder)+'</b>'+(pl.gateZero?' ≤ 0 → <b>riskBudget = 0 (riskPercent = 0)</b>':' > 0 → surplus exists')+'<br>' +
+    'Profit '+money(tr.profit)+' → fixed '+money(tr.fixed)+' + safe buys '+money(pl.safeSpend)+' + risk buys '+money(pl.riskSpent)+' + pocket '+money(pl.pocket)+' = '+money(round2(tr.fixed+pl.safeSpend+pl.riskSpent+pl.pocket))+'<br>' +
+    'Order of money: fixed + essentials + safe first → pocket plan '+money(pl.plannedPocket)+' protected → risk only from surplus '+money(pl.riskRoom)+'<br>' +
+    'If all risk is lost I hold (COST basis): pocket '+money(pl.pocket)+' + sellable stock '+money(pl.sellable)+' ('+money(pl.safeSpend)+' at cost − '+money(pl.reserve)+' expected waste) = <b>'+money(pl.held)+'</b> vs reopen '+money(pl.reopen)+' (essentials + fixed) → covered <b>×'+(pl.coverN>=99?"∞":pl.coverN.toFixed(2))+'</b></div>' +
+    (pl.gateZero?'<p><b>⛔ ZERO RISK this month (explicit gate):</b> nothing is left after pocket and essentials, so riskBudget = 0. We risk another day or month, when surplus exists.</p>':'') +
+    (pl.riskSkipped && !pl.gateZero?'<p><b>⛔ No risks this month:</b> after take-home + refill + fixed the remainder is $0. We risk another month, not this one.</p>':'') +
+    '<p class="muted">'+esc(pl.pol.reasons.join(" "))+(pl.doorsOverride?" Doors-open override active: essentials ate "+money(Math.max(0,round2(pl.c1-pl.safeB)))+" of the risk budget.":"")+'</p>';
+  $("surviveBox").className = "card " + (ok?"surv-ok":"surv-bad");
+  $("buyCount").textContent = pl.buy.length+" items • "+money(pl.safeSpend);
+  $("riskCount").textContent = pl.risk.length+" items • "+money(pl.riskSpent);
+  var row = function(x, bucket, bl){
+    return '<div class="ins info"><span class="bucket '+bucket+'">'+bl+'</span><span class="tag">'+money(x.cost)+'</span><h4>'+esc(x.name)+' — buy '+x.qty+" "+esc(x.unit)+'</h4><p>'+esc(x.why)+'</p><button class="btn small" data-bn="'+x.pid+":"+x.qty+'">Record purchase</button></div>';
+  };
+  $("buyNow").innerHTML = pl.buy.map(function(x){ return row(x,"b-safe","SAFE"); }).join("") || '<p class="muted">Nothing urgent — the shop is covered.</p>';
+  $("riskList").innerHTML = pl.risk.map(function(x){ return row(x,"b-risk","RISK "+Math.round(pl.RISK*100)+"%"); }).join("") || '<p class="muted">No risks worth taking this month.</p>';
+  $("waitList").innerHTML = pl.wait.map(function(x){
+    return '<div class="ins info"><span class="bucket b-wait">WAIT</span><span class="tag">around '+esc(x.date)+'</span><h4>'+esc(x.name)+' — '+x.qty+" "+esc(x.unit)+' ('+money(x.cost)+')</h4><p>'+esc(x.why)+'</p></div>';
+  }).join("") || '<p class="muted">Nothing scheduled.</p>';
+  $("dontBuy").innerHTML = pl.nobuy.map(function(x){
+    return '<div class="ins warning"><span class="bucket b-no">DO NOT BUY</span><h4>'+esc(x.name)+'</h4><p>'+esc(x.why)+'</p></div>';
+  }).join("") || '<p class="muted">No bans this month.</p>';
+  $("sellGuide").innerHTML = pl.sell.map(function(x){
+    return '<div class="ins '+(x.cls==="b-safe"?"good":"warning")+'"><span class="bucket '+x.cls+'">'+esc(x.act)+'</span><h4>'+esc(x.name)+'</h4><p>'+esc(x.why)+'</p></div>';
+  }).join("") || '<p class="muted">Steady everywhere — just keep shelves full.</p>';
+  document.querySelectorAll("#tab-buynext [data-bn]").forEach(function(b){ b.addEventListener("click", function(){
+    var s=b.dataset.bn.split(":"); openPurchase(s[0]); setTimeout(function(){ if($("bQty")) $("bQty").value=s[1]; },50);
+  }); });
+}
+async function aiBuyPlan(){
+  var box=$("planOut"); box.hidden=false; $("planText").textContent="… thinking with your real till money …";
+  analyze();
+  try{
+    var hasAI=false; try{ hasAI=(typeof root!=="undefined"&&root.generateText);}catch(e){}
+    if(!hasAI) throw new Error("no-ai");
+    var pl=buildBuyPlan();
+    var prompt=BUY_PROMPT+"<STORE DATA>\n"+storeSnapshot()+"\n</STORE DATA>\nMY COMPUTED PLAN (follow these numbers exactly, narrate them as me):\n"+buildNarrative(pl)+"\nTASK: Write my buying plan in my voice.";
+    var full="";
+    var res=await root.generateText({ instruction:prompt, onChunk:function(d){ full=d.fullTextSoFar; $("planText").textContent=full; } });
+    $("planText").textContent=(res&&res.text?res.text:full)||buildNarrative(pl);
+  }catch(e){
+    $("planText").textContent="(Offline rule plan — AI unavailable)\n\n"+buildNarrative(buildBuyPlan());
+  }
+  box.scrollIntoView({behavior:"smooth",block:"center"});
+}
+
+/* ---------- boot ---------- */
+(async function boot(){
+  tickClock();
+  await load();
+  normalizeSettings(); syncHeader(); applyTheme(); renderDash(); renderPOS(); renderStock(); renderHistory(); analyze(); updatePosToday();
+  if(!$("tab-advisor").hidden) renderAdvisor();
+})();
+})();
+</script>
+
+</body>
+</html>
