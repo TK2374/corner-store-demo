@@ -1,9 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Corner Store Manager — POS, Stock & AI Helper</title>
+<style>/*! normalize.css v3.0.3 | MIT License | github.com/necolas/normalize.css */html{font-family:sans-serif;-ms-text-size-adjust:100%;-webkit-text-size-adjust:100%}body{margin:0}article,aside,details,figcaption,figure,footer,header,hgroup,main,menu,nav,section{display:block}audio,canvas,progress,video{display:inline-block;vertical-align:baseline}audio:not([controls]){display:none;height:0}[hidden]{display:none!important}template{display:none}a{background-color:transparent}a:active,a:hover{outline:0}abbr[title]{border-bottom:1px dotted}b,strong{font-weight:700}dfn{font-style:italic}h1{font-size:2em;margin:.67em 0}mark{background:#ff0;color:#000}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sup{top:-.5em}sub{bottom:-.25em}img{border:0}svg:not(:root){overflow:hidden}figure{margin:1em 40px}hr{box-sizing:content-box;height:0}pre{overflow:auto}code,kbd,pre,samp{font-family:monospace,monospace;font-size:1em}button:not([disabled]),input:not([disabled]),optgroup:not([disabled]),select:not([disabled]),textarea:not([disabled]){color:inherit}button,input,optgroup,select,textarea{font:inherit;margin:0}button{overflow:visible}button,select{text-transform:none}button,html input[type=button],input[type=reset],input[type=submit]{-webkit-appearance:button;cursor:pointer}button[disabled],html input[disabled]{cursor:default}button::-moz-focus-inner,input::-moz-focus-inner{border:0;padding:0}input{line-height:normal}input[type=checkbox],input[type=radio]{box-sizing:border-box;padding:0}input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{height:auto}input[type=search]{-webkit-appearance:textfield;box-sizing:content-box}input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-search-decoration{-webkit-appearance:none}fieldset{border:1px solid #c0c0c0;margin:0 2px;padding:.35em .625em .75em}legend{border:0;padding:0}textarea{overflow:auto}optgroup{font-weight:700}table{border-collapse:collapse;border-spacing:0}td,th{padding:0}</style>
+<style>html{margin:0;padding:0;width:100%;height:100%;box-sizing:border-box}*,*:before,*:after{box-sizing:inherit}body{margin:0;padding:0;text-align:center}hidden{position:fixed;top:-14000px;left:-14000px}body ul,body ol{text-align:left}</style>
 </head>
 <body>
 <div id="app">
@@ -18,7 +20,6 @@
     <div class="top-actions">
       <div id="clockEl" class="clock">—</div>
       <button id="settingsBtn" class="btn ghost" type="button">⚙ Settings</button>
-      <button id="themeBtn" class="btn ghost" type="button" title="Dark / light mode">🌙</button>
     </div>
   </header>
 
@@ -273,6 +274,7 @@
 
 <!-- Modals -->
 <canvas id="confetti"></canvas>
+<div id="modalBack" hidden><div id="modalBox" class="card"></div></div>
 <div id="receiptArea" hidden></div>
 <div id="toast" hidden></div>
 
@@ -514,7 +516,7 @@
   #confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 99; }
   #posToday { font-variant-numeric: tabular-nums; font-weight: 700; }
   input[type=date] { max-width: 150px; }
-  #themeBtn { font-size: 16px; padding: 9px 12px; }
+  
   /* dark mode */
   html[data-theme="dark"] body { background: radial-gradient(1200px 500px at 10% -5%, #0e2a22 0%, transparent 60%), radial-gradient(1000px 500px at 95% 0%, #16294d 0%, transparent 55%), #0a1120; }
   html[data-theme="dark"] #app { color: #e5edf7; }
@@ -562,7 +564,7 @@
   .qchips button { border-radius: 10px; }
   .btn { border-radius: 12px; }
   .btn.small { border-radius: 8px; }
-  #settingsBtn, #themeBtn { border-radius: 12px; }
+  #settingsBtn { border-radius: 12px; }
   /* ===== flat tactile buttons ===== */
   .btn { background: #0f2a52; box-shadow: none; border: 1px solid #0f2a52; border-bottom: 3px solid #0a1c38; }
   .btn::after { display: none; }
@@ -1034,17 +1036,17 @@ function openSettings(){
     '<label>Store name</label><input id="sName" value="'+esc(s.storeName)+'">'+
     '<div class="mrow"><div><label>Currency symbol</label><input id="sCur" value="'+esc(s.currency)+'"></div><div><label>Restock cover (days)</label><input id="sT" type="number" value="'+s.targetDays+'"></div></div>'+
     '<label>Expiry warning (days)</label><input id="sE" type="number" value="'+s.expiryWarn+'">'+
-    '<div class="mrow"><div><label>Sale sounds</label><select id="sSnd"><option value="1">On</option><option value="0">Off</option></select></div><div><label>Theme</label><select id="sTheme"><option value="light">Light</option><option value="dark">Dark</option></select></div></div>'+
+    '<div class="mrow"><div><label>Sale sounds</label><select id="sSnd"><option value="1">On</option><option value="0">Off</option></select></div></div>'+
     '<label>Risk appetite — risk % of monthly pure profit</label><select id="sRisk"><option value="-1">Auto — AI earns 0–18% from till strength</option><option value="0">0% — survival, no risks</option><option value="5">5% — very cautious</option><option value="10">10% — cautious</option><option value="15">15% — classic balance</option><option value="20">20% — bold</option></select>'+
     '<div class="mrow"><div><label>Planned take-home / month (0 = auto)</label><input id="sPocket" type="number" step="0.01" min="0" value="'+(s.pocketTarget||0)+'"></div><div><label>Fixed costs / month (rent, wages…)</label><input id="sFixed" type="number" step="0.01" min="0" value="'+(s.fixedCosts||0)+'"></div></div>'+
     '<div class="mbtns"><button class="btn ghost" id="mReset" type="button">Reset demo data</button><button class="btn ghost" id="mClear" type="button">Start empty</button><button class="btn ghost" id="mCancel" type="button">Cancel</button><button class="btn" id="mSave" type="button">Save</button></div>'+
     '<p class="muted">Backup: go to Sales &amp; Buying → Export JSON.</p>');
   $("mCancel").addEventListener("click", closeModal);
-  $("sSnd").value = s.sound===false?"0":"1"; $("sTheme").value = s.theme||"light"; $("sRisk").value = String(s.riskPct==null?-1:s.riskPct); $("sPocket").value = s.pocketTarget||0; $("sFixed").value = s.fixedCosts||0;
+  $("sSnd").value = s.sound===false?"0":"1"; $("sRisk").value = String(s.riskPct==null?-1:s.riskPct); $("sPocket").value = s.pocketTarget||0; $("sFixed").value = s.fixedCosts||0;
   $("mSave").addEventListener("click", async function(){
     s.storeName=$("sName").value.trim()||"Corner Store"; s.currency=$("sCur").value.trim()||"$";
     s.targetDays=Math.max(7,parseInt($("sT").value)||21); s.expiryWarn=Math.max(7,parseInt($("sE").value)||30);
-    s.sound=$("sSnd").value==="1"; s.theme=$("sTheme").value; s.riskPct=parseInt($("sRisk").value);
+    s.sound=$("sSnd").value==="1"; s.riskPct=parseInt($("sRisk").value);
     s.pocketTarget=Math.max(0,parseFloat($("sPocket").value)||0); s.fixedCosts=Math.max(0,parseFloat($("sFixed").value)||0);
     await save(); closeModal(); syncHeader(); applyTheme(); renderDash(); toast("Settings saved");
   });
@@ -1226,7 +1228,7 @@ $("exportBtn").addEventListener("click", function(){
   var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="store-backup-"+todayISO()+".json"; a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
 });
-$("themeBtn").addEventListener("click", async function(){ state.settings.theme = (state.settings.theme==="dark")?"light":"dark"; await save(); applyTheme(); });
+
 $("sndBtn").addEventListener("click", async function(){ state.settings.sound = (state.settings.sound===false); await save(); applyTheme(); beep(true); });
 $("reprintBtn").addEventListener("click", function(){ if(lastReceipt) showReceipt(lastReceipt); else toast("No sale yet this session"); });
 $("csvSalesBtn").addEventListener("click", exportSalesCSV);
@@ -1250,13 +1252,11 @@ $("keepSamplesBtn").addEventListener("click", async function(){ state.settings.s
 
 /* ---------- enhancements: theme, sound, confetti, csv, backup ---------- */
 function normalizeSettings(){
-  var d = { storeName:"Corner Store", currency:"$", targetDays:21, expiryWarn:30, sound:true, theme:"light", riskPct:-1, pocketTarget:0, fixedCosts:0, sampleData:false };
+  var d = { storeName:"Corner Store", currency:"$", targetDays:21, expiryWarn:30, sound:true, theme:"dark", riskPct:-1, pocketTarget:0, fixedCosts:0, sampleData:false };
   state.settings = Object.assign(d, state.settings||{});
 }
 function applyTheme(){
-  var t = (state.settings&&state.settings.theme)||"light";
-  document.documentElement.dataset.theme = t==="dark"?"dark":"light";
-  var b=$("themeBtn"); if(b) b.textContent = t==="dark"?"☀️":"🌙";
+  document.documentElement.dataset.theme = "dark";
   var s=$("sndBtn"); if(s) s.textContent = (state.settings.sound===false)?"🔇":"🔊";
 }
 function countUp(el, target, fmt){
